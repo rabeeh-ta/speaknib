@@ -22,6 +22,23 @@ if (h1 && !still) {
   });
 } else h1?.classList.add("set");
 
+// The call: its lines come in as they were said, once, and a typed name goes to every line of that voice.
+const lanes = document.getElementById("lanes");
+if (lanes && !still) {
+  lanes.classList.add("live");
+  new IntersectionObserver(async ([e], seen) => {
+    if (!e.isIntersecting) return;
+    seen.disconnect();
+    for (const li of lanes.children) {
+      li.classList.add("said");
+      await wait(850);
+    }
+  }, { threshold: 0.3 }).observe(lanes);
+}
+document.querySelectorAll("[data-voice]").forEach((input) => input.addEventListener("input", () => {
+  for (const b of document.querySelectorAll(`[data-name="${input.dataset.voice}"]`)) b.textContent = input.value.trim() || input.placeholder;
+}));
+
 // Hold to talk: words gather in the pill while the key is down and land in the window when it is let go, as in the app.
 const key = document.getElementById("key");
 if (key) {

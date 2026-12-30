@@ -1,7 +1,7 @@
 <div align="center">
   <img src="src/icon.svg" width="112" alt="" />
   <h1>Speaknib</h1>
-  <p><b>Talk instead of typing, in any app. Your voice never leaves your computer.</b></p>
+  <p><b>Every call, in writing, with who said what. And dictation into any app. Nothing leaves your computer.</b></p>
   <p>
     <a href="https://speaknib.com/">Website</a> ·
     <a href="https://github.com/zameel7/speaknib/releases">Download</a> ·
