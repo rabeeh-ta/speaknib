@@ -15,7 +15,7 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", mo
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "art-meet.jpg", "art-walk.jpg", "art-ride.jpg", "phone.gif"]) cpSync(join(here, f), join(out, f), { recursive: true });
+for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "art-plane.jpg", "art-meet.jpg", "art-walk.jpg", "art-ride.jpg", "phone.gif"]) cpSync(join(here, f), join(out, f), { recursive: true });
 
 function load(dir) {
   return readdirSync(join(here, dir)).filter((f) => f.endsWith(".md")).map((f) => {
@@ -43,7 +43,7 @@ if (langs.length < 70) throw new Error(`language table: only ${langs.length} row
 const POSTHOG = "phc_CuQugivEVN5KvHDZBTd4RCowXhjP3WddgHB3mqzCxgym";
 
 const pages = [];
-function page(path, { title, description, body, type = "website", ld = [], updated, index = true }) {
+function page(path, { title, description, body, type = "website", ld = [], updated, index = true, top, end }) {
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -59,29 +59,29 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" 
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Speaknib guides" href="${ROOT}/feed.xml">
-<link rel="preload" href="${ROOT}/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${ROOT}/style.css">
+<link rel="preload" href="${ROOT}/fonts/ebgaramond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${ROOT}/${top ? "home" : "style"}.css">
 ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...d }).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
 <body${path === "/" ? ' class="home"' : ""}>
-<a class="skip" href="#main">Skip to content</a>
+${top ?? `<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="${ROOT}/">${nib}<i role="img" aria-label="Speaknib"></i></a>
 <button class="menu" popovertarget="nav">Menu</button>
 <nav id="nav" popover aria-label="Main"><a href="${ROOT}/guides/">Guides</a><a href="${ROOT}/compare/">Compare</a><a href="${ROOT}/languages/">Languages</a><a href="${ROOT}/faq/">Questions</a><a href="${REPO}">GitHub</a></nav>
 <a class="btn small" data-download href="${ROOT}/#download">Download</a>
-</div></header>
+</div></header>`}
 <main id="main">
 ${body}
 </main>
-<footer><div class="wrap">
+${end ?? `<footer><div class="wrap">
 <div><b>Guides</b>${guides.slice(0, 6).map((g) => `<a href="${ROOT}${g.path}">${esc(g.short)}</a>`).join("")}<a href="${ROOT}/guides/">All guides</a></div>
 <div><b>Compare</b>${compares.map((c) => `<a href="${ROOT}${c.path}">${esc(c.short)}</a>`).join("")}</div>
 <div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${ROOT}/privacy/">Privacy</a><a href="${REPO}/issues">Report a problem</a></div>
 <p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
 <p class="sign" aria-hidden="true">${nib}<i></i></p>
-</div></footer>
-<script src="${ROOT}/site.js" defer></script>${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
+</div></footer>`}
+<script src="${ROOT}/${top ? "home" : "site"}.js" defer></script>${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
 </body>
 </html>
 `;
@@ -211,7 +211,7 @@ page("/", {
     { "@type": "WebSite", name: "Speaknib", url: SITE + "/" },
     { "@type": "Organization", name: "Speaknib", url: SITE + "/", logo: `${SITE}/icon-512.png`, sameAs: [REPO] },
   ],
-  body: home({ ROOT, REPO, guides, faq, langs, esc }),
+  ...home({ ROOT, REPO, faq, esc }),
 });
 page("/404.html", { title: "Page not found | Speaknib", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
 
