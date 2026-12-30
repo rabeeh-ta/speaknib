@@ -72,6 +72,14 @@ table { border-collapse: collapse; width: 100%; min-width: 640px; } th, td { tex
 .get { background: var(--marigold); padding: clamp(64px, 10vw, 120px) 0; } .systems { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px 56px; margin: 40px 0; } .systems h3 { margin-bottom: 8px; }
 .brew { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 8px 8px 8px 16px; background: var(--white); border-radius: 12px; } .brew code { overflow-x: auto; white-space: nowrap; flex: 1; } .brew button { font: inherit; font-weight: 650; color: var(--ink); border: 0; border-radius: 8px; padding: 6px 14px; background: var(--grey); cursor: pointer; }
 
+.thanks { background: linear-gradient(#cfe1f6, #fff 70%); padding: clamp(48px, 8vw, 96px) 0; } .thanks h1 { font-size: clamp(2.5rem, 6vw, 4.6rem); max-width: 18ch; } .thanks .lead { margin: 16px 0 0; }
+.thanks ol { list-style: none; padding: 0; margin: 48px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; } .thanks ol[hidden] { display: none; } .thanks h2 { font-size: 1.5rem; margin: 20px 0 6px; } .thanks li p { margin: 0; }
+.pic { box-sizing: border-box; height: 230px; margin: 0; border-radius: 26px; background: var(--ink); color: var(--white); display: flex; align-items: center; justify-content: center; overflow: hidden; } pre.pic { display: block; padding: 78px 24px 0; }
+.dock { gap: 14px; position: relative; } .dock i { width: 58px; height: 58px; border-radius: 15px; background: #35405a; } .dock .file { display: grid; place-items: end center; width: 76px; height: 92px; padding-bottom: 12px; box-sizing: border-box; border-radius: 8px 24px 8px 8px; background: var(--white); color: var(--ink); font: 700 0.85rem Gabarito, sans-serif; } .dock b { position: absolute; top: 22px; padding: 3px 14px; border-radius: 9px; background: #cfe1f6; color: var(--ink); font-size: 0.95rem; }
+.drag { gap: 12px; color: #cfe1f6; } .drag img { transform: rotate(-5deg); } .drag svg { flex: 0 1 90px; min-width: 40px; } .folder { display: grid; place-items: center; width: 104px; height: 78px; border: 2px dashed #7f92b5; border-radius: 16px; font-size: 0.9rem; }
+.rows { flex-direction: column; align-items: stretch; gap: 10px; padding: 0 28px; } .rows span { padding: 8px 14px; color: #8d99b3; } .rows .on { display: flex; align-items: center; gap: 12px; border-radius: 14px; background: #35405a; color: var(--white); font: 700 1.3rem Gabarito, sans-serif; }
+.warning { flex-direction: column; align-items: flex-start; gap: 14px; padding: 0 28px; } .warning b { font-size: 1.1rem; } .warning span { align-self: flex-end; padding: 6px 18px; border-radius: 8px; background: var(--marigold); color: var(--ink); font-weight: 650; }
+
 footer { background: var(--ink); color: var(--white); padding: 64px 0 48px; } footer .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; } footer b { display: block; margin-bottom: 8px; } footer a { display: block; text-decoration: none; color: #cfd4e0; padding: 4px 0; } footer a:hover { text-decoration: underline; } footer p { grid-column: 1 / -1; color: #aab1c0; font-size: 0.95rem; max-width: 75ch; margin: 0; }
 
 .page { padding-block: clamp(48px, 8vw, 96px); } .page h1, .prose h1 { font-size: clamp(2.5rem, 6vw, 4.6rem); margin-bottom: 0.4em; }
@@ -81,7 +89,7 @@ footer { background: var(--ink); color: var(--white); padding: 64px 0 48px; } fo
 .find { display: block; margin-top: 32px; font-weight: 600; } .find input { display: block; font: inherit; width: min(360px, 100%); margin-top: 6px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 10px; }
 
 @media (max-width: 860px) {
-  .intro, .apps, .steps ol, .call .wrap, .files .wrap, .ask .wrap, .systems { grid-template-columns: minmax(0, 1fr); } .app { min-height: 170px; } .stays dl div { grid-template-columns: 1fr; } .lanes li { width: 88%; }
+  .thanks ol, .intro, .apps, .steps ol, .call .wrap, .files .wrap, .ask .wrap, .systems { grid-template-columns: minmax(0, 1fr); } .app { min-height: 170px; } .stays dl div { grid-template-columns: 1fr; } .lanes li { width: 88%; }
   footer .wrap { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {

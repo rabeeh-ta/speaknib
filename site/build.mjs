@@ -153,6 +153,48 @@ page("/faq/", {
   ld: [{ "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a.trim() } })) }],
   body: `<div class="wrap page prose"><h1>Questions</h1>${faq.map((f) => `<h2>${esc(f.q)}</h2>${f.a}`).join("")}</div>`,
 });
+// Where a download button leads. Without scripts the buttons are plain links to the files, and nobody comes here.
+const look = {
+  open: (file) => `<div class="pic dock" aria-hidden="true"><b>Downloads</b><i></i><i class="file">${file}</i><i></i></div>`,
+  drag: `<div class="pic drag" aria-hidden="true"><img src="${ROOT}/icon.svg" alt="" width="84" height="84"><svg viewBox="0 0 90 40" width="90"><path d="M4 10Q45 40 84 14M74 12l11 1-5 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="folder">Applications</span></div>`,
+  row: (above, below) => `<div class="pic rows" aria-hidden="true"><span>${above}</span><span class="on"><img src="${ROOT}/icon.svg" alt="" width="40" height="40">Speaknib</span><span>${below}</span></div>`,
+  warn: `<div class="pic warning" aria-hidden="true"><b>Windows protected your PC</b><u>More info</u><span>Run anyway</span></div>`,
+  code: (text) => `<pre class="pic" tabindex="0">${text}</pre>`,
+};
+const step = (pic, title, text) => `<li>${pic}<h2>${title}</h2><p>${text}</p></li>`;
+const installs = {
+  mac: [
+    step(look.open(".dmg"), "Open the download", "It is in your Downloads folder, and its name starts with Speaknib."),
+    step(look.drag, "Drag it across", "In the window that opens, drag Speaknib into the Applications folder."),
+    step(look.row("Safari", "System Settings"), "Open Speaknib", "Find it in Applications. It shows you the rest, one step at a time."),
+  ],
+  win: [
+    step(look.open(".exe"), "Open the download", "It is in your Downloads folder, and its name starts with Speaknib."),
+    step(look.warn, "Get past the warning", "Speaknib isn't signed for Windows yet. Choose More info, then Run anyway."),
+    step(look.row("Settings", "Store"), "Open Speaknib", "Find it in the Start menu. It shows you the rest, one step at a time."),
+  ],
+  deb: [
+    step(look.open(".deb"), "Find the download", "It is in your Downloads folder, and its name starts with Speaknib."),
+    step(look.code("cd ~/Downloads\nsudo apt install ./Speaknib*.deb"), "Install it", "Run this in a terminal, or open the file with your software installer."),
+    step(look.row("Files", "Terminal"), "Open Speaknib", "Find it among your apps. It shows you the rest, one step at a time."),
+  ],
+  appimage: [
+    step(look.open(".AppImage"), "Find the download", "It is in your Downloads folder, and its name starts with Speaknib."),
+    step(look.code("cd ~/Downloads\nchmod +x Speaknib*.AppImage"), "Let it run", "Run this in a terminal, or allow it in the file's properties."),
+    step(look.row("Documents", "Pictures"), "Open Speaknib", "Double-click the file. It shows you the rest, one step at a time."),
+  ],
+};
+page("/thanks/", {
+  title: "Thanks for downloading Speaknib", index: false,
+  description: "How to install Speaknib on Mac, Windows and Linux.",
+  body: `<section class="thanks" id="thanks"><div class="wrap">
+<h1>Thanks for downloading Speaknib</h1>
+<p class="lead">Three small steps and you can start talking.</p>
+${Object.entries(installs).map(([os, steps]) => `<ol data-steps="${os}"${os === "mac" ? "" : " hidden"}>${steps.join("")}</ol>`).join("\n")}
+<p>Didn't start? <a data-again href="${REPO}/releases">Download it again</a>, or write to <a href="mailto:support@speaknib.com">support@speaknib.com</a>. For another computer, see <a href="${ROOT}/#download">all downloads</a>.</p>
+</div></section>`,
+});
+
 page("/privacy/", {
   title: "Privacy policy | Speaknib", updated: "2026-12-30",
   description: "Speaknib recognizes speech on your device. What the apps and this website save, what they connect to, and how to delete it.",
