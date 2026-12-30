@@ -49,4 +49,4 @@ What Speaknib saves is on your device, so you are in control of it. Delete trans
 
 If this policy changes, the new version will be on this page with a new date. The apps are open source, so you can check all of this in [the source code](https://github.com/zameel7/speaknib).
 
-Questions? [Open an issue on GitHub](https://github.com/zameel7/speaknib/issues). Issues are public, so please leave out anything private.
+Questions? Write to [support@speaknib.com](mailto:support@speaknib.com). We use your address and message only to answer you. You can also [open an issue on GitHub](https://github.com/zameel7/speaknib/issues), but issues are public, so leave out anything private.
