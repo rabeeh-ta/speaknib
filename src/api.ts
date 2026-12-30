@@ -16,10 +16,13 @@ export type Status = {
   voices: boolean;
   voices_size: number;
   models: Model[];
+  /** A newer version of the app. */
+  newer: string | null;
 };
 export type Transcript = { id: string; title: string; created: number; lang: string; words: Word[]; system: Word[]; speakers: string[] };
 export type Summary = { id: string; title: string; created: number; preview: string };
 export type RecordMsg =
+  | { type: "started"; sources: Source[] }
   | { type: "commit" | "partial"; source: Source; words: Word[] }
   | { type: "level"; source: Source; value: number }
   | { type: "error"; source: Source; message: string }
@@ -40,6 +43,7 @@ export const api = {
   stopMicCheck: () => invoke("stop_mic_check"),
   openPrivacy: (pane: "microphone" | "accessibility") => invoke("open_privacy_settings", { pane }),
   setDock: (on: boolean) => invoke("set_dock", { on }),
+  openUpdate: () => invoke("open_update"),
   askTyping: () => invoke("ask_typing_permission"),
   download: (file: string) => invoke("download_model", { file }),
   removeModel: (file: string) => invoke("remove_model", { file }),

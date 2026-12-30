@@ -26,6 +26,8 @@ nav button[aria-current] { background: var(--accent); color: var(--on-accent); f
 .brand { display: flex; align-items: center; gap: 6px; padding: 0 4px 16px; pointer-events: none; }
 .brand img { width: 36px; height: 36px; }
 .brand i { width: 99px; height: 24px; background: var(--ink); mask: url("./wordmark.svg") left center / contain no-repeat; }
+nav .update, nav .update:hover:not([aria-current]) { margin-top: auto; justify-content: center; background: var(--accent); color: var(--on-accent); }
+.update + .language { margin-top: 14px; }
 .language { display: flex; flex-direction: column; gap: 3px; margin-top: auto; max-height: 45%; overflow-y: auto; }
 .language span { padding: 0 10px 4px; color: var(--soft); font-size: 12px; }
 .language button:not(.link) { padding: 6px 10px; border: 1px solid transparent; }

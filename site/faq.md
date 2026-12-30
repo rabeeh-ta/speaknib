@@ -4,7 +4,7 @@ Yes. There is no paid version, no word limit and no account. It is open source u
 
 ## Does it work without the internet?
 
-Yes. You need a connection once for each language you download, about 30 to 40 MB. After that, everything works offline.
+Yes. You need a connection once for each language you download, about 30 to 40 MB. After that, everything works offline. Once a day the app asks GitHub whether there is a newer version. That sends nothing you said or typed, and you can turn it off in the menu.
 
 ## Does it send my voice anywhere?
 

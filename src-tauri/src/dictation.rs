@@ -56,6 +56,12 @@ fn hud(app: &AppHandle, h: Hud) {
     let _ = app.emit_to("hud", "hud", h);
 }
 
+impl Dictation {
+    pub fn on(&self) -> bool {
+        self.active.lock().unwrap().is_some()
+    }
+}
+
 pub fn pressed(app: &AppHandle) {
     pressed_at(app, Instant::now());
 }
@@ -144,6 +150,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let state = app.state::<App>();
     show(app);
     hud(app, if held.load(Ordering::Relaxed) { Hud::Listening } else { Hud::Handsfree });
+    crate::refresh_menu(app);
     let languages = state.languages();
     hud(app, Hud::Language { value: if languages.len() > 1 { "auto".into() } else { languages[0].lang.clone() } });
 
@@ -199,6 +206,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
             let _ = keys.unregister("Escape");
         }
     }
+    crate::refresh_menu(app);
     let typed = !out.all.is_empty();
     let note = match (result, out.failed) {
         _ if cancelled => None,

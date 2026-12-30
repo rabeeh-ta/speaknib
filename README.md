@@ -59,7 +59,7 @@ Copy any transcript, or save it as text, SRT or VTT subtitles.
 
 ## Privacy
 
-Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
+Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are a daily look at GitHub for a new version, which you can turn off in the menu, and the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
 
 ## Languages
 

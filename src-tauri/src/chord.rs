@@ -23,6 +23,14 @@ pub fn parse(shortcut: &str) -> Option<u8> {
     (bits.count_ones() > 1).then_some(bits)
 }
 
+/// For the menu: "⌃⇧" on a Mac, "Ctrl+Shift" elsewhere.
+pub fn label(shortcut: &str) -> String {
+    if !cfg!(target_os = "macos") {
+        return shortcut.into();
+    }
+    NAMES.iter().zip(["⌃", "⇧", "⌥", "⌘"]).fold(shortcut.replace('+', ""), |s, (name, sign)| s.replace(name, sign))
+}
+
 pub fn is_on(language: bool, chord: u8) -> bool {
     WANTED[language as usize].load(Ordering::Relaxed) == chord
 }

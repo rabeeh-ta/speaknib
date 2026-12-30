@@ -38,10 +38,17 @@ export function App() {
     );
     // the menu bar and the shortcut change settings too
     const changed = listen("settings", refresh);
+    // from the menu bar
+    const go = listen<{ page: Page; transcript: string | null; error: string | null }>("go", ({ payload: to }) => {
+      setPage(to.page);
+      if (to.page === "history") setViewing(to.transcript ?? undefined);
+      setError(to.error ?? "");
+    });
     return () => {
       window.removeEventListener("focus", refresh);
       off.then((f) => f());
       changed.then((f) => f());
+      go.then((f) => f());
     };
   }, [refresh]);
 
@@ -110,6 +117,7 @@ export function App() {
             {id === "record" && record.on && <span className="dot" role="img" aria-label="recording" />}
           </button>
         ))}
+        {status.newer && <button className="update" onClick={() => api.openUpdate()}>Update to {status.newer}</button>}
         <Switcher status={status} run={run} more={() => setPage("languages")} />
       </nav>
       <main>
@@ -260,7 +268,12 @@ function useRecording(onError: (e: string) => void) {
 
   useEffect(() => {
     const off = listen<RecordMsg>("record", ({ payload: m }) => {
-      if (m.type === "done") {
+      if (m.type === "started") {
+        setSources(m.sources);
+        setTracks({ mic: EMPTY, system: EMPTY });
+        setSaved(undefined);
+        setOn(true);
+      } else if (m.type === "done") {
         setOn(false);
         setStopping(false);
         setSaved(m.id ?? undefined);
@@ -280,10 +293,6 @@ function useRecording(onError: (e: string) => void) {
 
   const start = (s: Source[]) => {
     onError("");
-    setSources(s);
-    setTracks({ mic: EMPTY, system: EMPTY });
-    setSaved(undefined);
-    setOn(true);
     api.startRecording(s).catch((e) => {
       setOn(false);
       onError(String(e));
