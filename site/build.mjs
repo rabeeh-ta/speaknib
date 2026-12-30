@@ -15,7 +15,7 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", mo
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ["fonts", "style.css", "site.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]) cpSync(join(here, f), join(out, f), { recursive: true });
+for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]) cpSync(join(here, f), join(out, f), { recursive: true });
 
 function load(dir) {
   return readdirSync(join(here, dir)).filter((f) => f.endsWith(".md")).map((f) => {
@@ -38,6 +38,9 @@ function languages() {
 }
 const langs = languages();
 if (langs.length < 70) throw new Error(`language table: only ${langs.length} rows`);
+
+// PostHog's public project key: it can only send events. Empty: the pages count nothing.
+const POSTHOG = "phc_CuQugivEVN5KvHDZBTd4RCowXhjP3WddgHB3mqzCxgym";
 
 const pages = [];
 function page(path, { title, description, body, type = "website", ld = [], updated, index = true }) {
@@ -76,7 +79,7 @@ ${body}
 <div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${REPO}/issues">Report a problem</a></div>
 <p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
 </div></footer>
-<script src="${ROOT}/site.js" defer></script>
+<script src="${ROOT}/site.js" defer></script>${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
 </body>
 </html>
 `;
