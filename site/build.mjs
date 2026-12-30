@@ -54,12 +54,12 @@ function page(path, { title, description, body, type = "website", ld = [], updat
 ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: every call, in writing"><meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffb627">
+<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: every call, in writing"><meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#d3e3f6">
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Speaknib guides" href="${ROOT}/feed.xml">
-<link rel="preload" href="${ROOT}/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${ROOT}/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ROOT}/style.css">
 ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...d }).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
@@ -214,7 +214,7 @@ page("/", {
 page("/404.html", { title: "Page not found | Speaknib", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
 
 writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.path}</loc><lastmod>${p.updated}</lastmod></url>`).join("\n")}\n</urlset>\n`);
-writeFileSync(join(out, "site.webmanifest"), JSON.stringify({ name: "Speaknib", icons: [192, 512].map((n) => ({ src: `${ROOT}/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })), theme_color: "#ffb627", background_color: "#ffb627", display: "browser" }));
+writeFileSync(join(out, "site.webmanifest"), JSON.stringify({ name: "Speaknib", icons: [192, 512].map((n) => ({ src: `${ROOT}/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })), theme_color: "#d3e3f6", background_color: "#d3e3f6", display: "browser" }));
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Speaknib guides</title><link>${SITE}/guides/</link><description>Dictation and transcription without the cloud</description>\n${guides.map((g) => `<item><title>${esc(g.title)}</title><link>${SITE}${g.path}</link><guid>${SITE}${g.path}</guid><pubDate>${new Date(g.published).toUTCString()}</pubDate><description>${esc(g.description)}</description></item>`).join("\n")}\n</channel></rss>\n`);
 writeFileSync(join(out, "llms.txt"), `# Speaknib\n\n> Free, open-source, offline meeting transcription and dictation for macOS, Windows and Linux.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
