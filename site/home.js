@@ -60,12 +60,9 @@ const draw = (t) => {
   ctx.lineWidth = step * 0.54;
   ctx.lineCap = "round";
   for (let n = 0; n < count; n++) {
-    const x = w / 2 + (n - (count - 1) / 2) * step, u = x / Math.max(w, 700);
-    // two swells roll from left to right, edge to edge; the middle stays a little lower, under the words
-    const roll = 0.5 + 0.34 * Math.sin(u * 9 - t / 620) + 0.16 * Math.sin(u * 21 - t / 410);
-    const swell = (0.16 + 0.84 * roll) * (1 - 0.45 * Math.exp(-(((x - w / 2) / 260) ** 4))) * loud * h * 0.47;
+    const x = w / 2 + (n - (count - 1) / 2) * step, swell = (0.1 + 0.9 * Math.sin((Math.PI * (n + 0.5)) / count) ** 2.6) * loud * h * 0.46;
     for (const way of [-1, 1]) {
-      const size = swell * (0.74 + 0.26 * Math.sin(n * 0.83 - t / 300 + way * 1.4));
+      const size = swell * (0.62 + 0.38 * Math.sin(n * 0.83 + t / 420 + way * 1.4) * Math.sin(n * 0.31 - t / 640 + way * 0.8));
       for (const [tone, part] of TONES) {
         ctx.strokeStyle = tone;
         ctx.beginPath();
@@ -89,7 +86,7 @@ else {
       written.textContent = ""; aim = 1;
       const words = NOTES[i].split(" ");
       for (let n = 1; n <= words.length; n++) { written.textContent = words.slice(0, n).join(" "); await wait(230); }
-      aim = 0.72;
+      aim = 0.6;
       await wait(2300);
       while (!seen) await wait(500);
     }
