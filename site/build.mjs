@@ -76,7 +76,7 @@ ${body}
 <footer><div class="wrap">
 <div><b>Guides</b>${guides.slice(0, 6).map((g) => `<a href="${ROOT}${g.path}">${esc(g.short)}</a>`).join("")}<a href="${ROOT}/guides/">All guides</a></div>
 <div><b>Compare</b>${compares.map((c) => `<a href="${ROOT}${c.path}">${esc(c.short)}</a>`).join("")}</div>
-<div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${REPO}/issues">Report a problem</a></div>
+<div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${ROOT}/privacy/">Privacy</a><a href="${REPO}/issues">Report a problem</a></div>
 <p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
 </div></footer>
 <script src="${ROOT}/site.js" defer></script>${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
@@ -152,6 +152,12 @@ page("/faq/", {
   description: "Is Speaknib free, is it private, does it work offline, which languages and systems does it support, and what to do when typing doesn't work.",
   ld: [{ "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a.trim() } })) }],
   body: `<div class="wrap page prose"><h1>Questions</h1>${faq.map((f) => `<h2>${esc(f.q)}</h2>${f.a}`).join("")}</div>`,
+});
+page("/privacy/", {
+  title: "Privacy policy | Speaknib", updated: "2026-12-30",
+  description: "Speaknib recognizes speech on your device. What the apps and this website save, what they connect to, and how to delete it.",
+  ld: [crumbs(["Speaknib", "/"], ["Privacy policy", "/privacy/"])],
+  body: `<article class="prose wrap"><h1>Privacy policy</h1><p class="date">In effect from <time datetime="2026-12-30">${date("2026-12-30")}</time></p>${md(readFileSync(join(here, "privacy.md"), "utf8"))}</article>`,
 });
 page("/", {
   title: "Speaknib: free meeting transcription, offline and without a bot", updated: "2026-12-30",
