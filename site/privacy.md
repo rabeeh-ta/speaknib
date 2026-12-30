@@ -12,15 +12,21 @@ On iPhone and iPad, a keyboard isn't allowed to use the microphone, so the Speak
 
 **On a computer,** the transcripts of recordings and files are saved on that computer until you delete them in the app. Text you dictate is typed where your cursor is and isn't added to those transcripts.
 
-**On a phone or tablet,** Speaknib keeps no history of what you dictate. On iPhone and iPad, the app hands your words to its keyboard through a file on the device that only those two can read, and clears them from it about 20 seconds later. If the app is closed before that, they are cleared the next time it opens.
+**On a phone or tablet,** Speaknib keeps no history of what you dictate unless you turn on *Keep a history* in its settings. Then your last 300 dictations, and counts such as words per day, are saved on that device. You can delete them one by one, and turning the setting off deletes them all. On iPhone and iPad, the app hands your words to its keyboard through a file on the device that only those two can read, and clears them from it about 20 seconds later. If the app is closed before that, they are cleared the next time it opens.
+
+**Your dictionary, snippets and style** are saved on your device too, and used only to write your words your way. On phones and tablets they are left out of the device's backups, like the history.
 
 When Speaknib can't type into an app, it puts your words on the clipboard so that you can paste them.
 
 If you record other people, tell them. In many places the law requires it.
 
+## Your contacts
+
+On a phone or tablet, Speaknib can spell the names of people you know. It does this only if you tap *Use them* in the dictionary and allow it. It then reads the names in your contacts once, and nothing else: no numbers, addresses or photos. The names are saved on your device and never sent anywhere. *Forget them* in the dictionary deletes them.
+
 ## Accessibility access
 
-**Android.** The voice button uses Android's accessibility access for three things: to see when a keyboard is open, to place the button above it, and to type your words into the text box you are in. To add your words in the right place, Speaknib reads the text next to your cursor. It stays away from password boxes. What it sees isn't saved, sent or used for anything else. The button works only after you turn this access on, and you can turn it off at any time in Android's settings.
+**Android.** The voice button uses Android's accessibility access for four things: to see when a keyboard is open, to place the button above it, to type your words into the text box you are in, and to know which app that box is in, so that it can write in the style you chose for that kind of app. To add your words in the right place, Speaknib reads the text next to your cursor. It stays away from password boxes. What it sees isn't saved, sent or used for anything else. The button works only after you turn this access on, and you can turn it off at any time in Android's settings.
 
 **Mac.** macOS asks for Accessibility permission so that Speaknib can type into other apps and notice your shortcut.
 
@@ -43,7 +49,7 @@ Speaknib is made for everyone, and we don't knowingly collect personal informati
 
 ## Deleting your data
 
-What Speaknib saves is on your device, so you are in control of it. Delete transcripts and languages in the app. Removing the app from a phone or tablet deletes what it saved there. On a computer, also delete Speaknib's data folder. We have no copy of anything to delete.
+What Speaknib saves is on your device, so you are in control of it. Delete transcripts, history, words, names and languages in the app. Removing the app from a phone or tablet deletes what it saved there. On a computer, also delete Speaknib's data folder. We have no copy of anything to delete.
 
 ## Changes and questions
 
