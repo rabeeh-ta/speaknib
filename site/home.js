@@ -98,41 +98,48 @@ else {
 
 const press = (group, b) => group.forEach((x) => x.setAttribute("aria-pressed", x === b));
 
-// Hold to talk
-const APPS = {
-  message: ["Table's ready, where are you?", "Running ten minutes late. Order me whatever you're having."],
-  email: ["To: Sara. Subject: Launch draft", "Hi Sara, the draft looks good. Could you move the launch to the second week of March and send it round again?"],
-  notes: ["Saturday", "For Saturday: rice, lemons, two kilos of onions, and candles. Ask Noor about chairs."],
+// How dictation works, in four steps. It plays by itself until someone picks a step or holds the button.
+const SPOKEN = "Tell Siobhan to meet me at my work address.".split(" ");
+const LABELS = ["Listening", "Your words", "On your device", "Typed"];
+const key = $("#key"), pill = $("#pill"), heardLine = $("#heard"), state = $("#state"), bars = $$("i", pill);
+const steps = $$("[data-step]"), views = $$("[data-view]"), says = $$("[data-say]");
+let timer, next, ticks = 0, heard = 0, auto = !still;
+const show = (n) => {
+  press(steps, steps[n]);
+  views.forEach((v, i) => (v.hidden = i !== n));
+  says.forEach((v, i) => (v.hidden = i !== n));
+  state.textContent = LABELS[n];
 };
-let app = "message", timer, ticks = 0, heard = 0;
-const key = $("#key"), pill = $("#pill"), field = $("#field"), state = $("#state"), bars = $$("i", pill), tabs = $$("[data-app]");
-tabs.forEach((b) => b.addEventListener("click", () => { press(tabs, b); app = b.dataset.app; $("#win-top").textContent = APPS[app][0]; $("#win-top").className = `top ${app}`; field.textContent = ""; field.classList.remove("done"); state.textContent = "Ready"; }));
-const start = () => {
-  if (timer) return;
-  const words = APPS[app][1].split(" ");
-  ticks = heard = 0; field.textContent = ""; field.classList.remove("done");
-  key.classList.add("down"); pill.classList.add("on"); key.textContent = "Let go when you're done";
+const quiet = () => { clearInterval(timer); clearTimeout(next); timer = next = undefined; key.classList.remove("down"); pill.classList.remove("on"); key.textContent = "Hold to talk"; bars.forEach((b) => (b.style.height = "")); };
+const listen = (done) => {
+  quiet(); show(0); ticks = heard = 0; heardLine.textContent = ""; pill.classList.add("on");
   timer = setInterval(() => {
-    if (++ticks % 3 === 0 && heard < words.length) field.textContent = words.slice(0, ++heard).join(" ");
-    state.textContent = `0:${String(Math.floor(ticks * 0.07) % 60).padStart(2, "0")}`;
+    if (++ticks % 4 === 0 && heard < SPOKEN.length) heardLine.textContent = SPOKEN.slice(0, ++heard).join(" ");
     for (let i = 0; i < bars.length - 1; i++) bars[i].style.height = bars[i + 1].style.height;
-    bars.at(-1).style.height = `${heard < words.length ? 4 + Math.random() * 20 : 3}px`;
+    bars.at(-1).style.height = `${heard < SPOKEN.length ? 4 + Math.random() * 20 : 3}px`;
+    if (done && ticks > SPOKEN.length * 4 + 10) done();
   }, 70);
 };
+const rest = (then) => {
+  quiet(); heardLine.textContent = SPOKEN.join(" "); show(1);
+  next = setTimeout(() => { show(2); next = setTimeout(() => { show(3); if (then) next = setTimeout(then, 5200); else $("#live").textContent = `Typed: ${$(".field.done").textContent}`; }, 2800); }, 2800);
+};
+const play = () => listen(() => rest(play));
+steps.forEach((b, n) => b.addEventListener("click", () => { auto = false; quiet(); heardLine.textContent = SPOKEN.join(" "); show(n); }));
+let held = false;
+const start = () => { if (held) return; held = true; auto = false; listen(); key.classList.add("down"); key.textContent = "Let go when you're done"; };
 const stop = () => {
-  if (!timer) return;
-  clearInterval(timer); timer = undefined;
-  key.classList.remove("down"); pill.classList.remove("on"); key.textContent = "Hold to talk";
-  bars.forEach((b) => (b.style.height = ""));
-  field.classList.toggle("done", heard > 0);
-  state.textContent = heard ? "Typed" : "Hold it longer";
-  $("#live").textContent = heard ? `Typed: ${field.textContent}` : "";
+  if (!held) return;
+  held = false;
+  if (heard) rest(); else { quiet(); state.textContent = "Hold it longer"; }
 };
 key.addEventListener("pointerdown", (e) => { key.setPointerCapture(e.pointerId); start(); });
 for (const e of ["pointerup", "pointercancel", "blur"]) key.addEventListener(e, stop);
 key.addEventListener("contextmenu", (e) => e.preventDefault());
 key.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } });
 key.addEventListener("keyup", stop);
+heardLine.textContent = SPOKEN.join(" ");
+new IntersectionObserver(([e]) => { if (!auto) return; if (e.isIntersecting) play(); else quiet(); }, { threshold: 0.4 }).observe($(".stage"));
 
 $$("[data-voice]").forEach((i) => i.addEventListener("input", () => $$(`[data-name="${i.dataset.voice}"]`).forEach((b) => (b.textContent = i.value.trim() || i.placeholder))));
 const styles = $$("[data-style]");
