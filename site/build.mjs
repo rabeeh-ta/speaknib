@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
-import { home } from "./home.mjs";
+import { home, nib } from "./home.mjs";
 
 const SITE = (process.env.SITE_URL ?? "https://speaknib.com").replace(/\/$/, "");
 const ROOT = new URL(SITE).pathname.replace(/\/$/, "");
@@ -51,7 +51,7 @@ function page(path, { title, description, body, type = "website", ld = [], updat
 ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: talk instead of typing"><meta property="og:locale" content="en_US">
+<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: talk instead of typing"><meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffb627">
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
@@ -63,8 +63,9 @@ ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context
 <body${path === "/" ? ' class="home"' : ""}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="${ROOT}/"><img src="${ROOT}/icon.svg" alt="" width="40" height="40"><i role="img" aria-label="Speaknib"></i></a>
-<nav aria-label="Main"><a href="${ROOT}/guides/">Guides</a><a href="${ROOT}/compare/">Compare</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">GitHub</a></nav>
+<a class="brand" href="${ROOT}/">${nib}<i role="img" aria-label="Speaknib"></i></a>
+<button class="menu" popovertarget="nav">Menu</button>
+<nav id="nav" popover aria-label="Main"><a href="${ROOT}/guides/">Guides</a><a href="${ROOT}/compare/">Compare</a><a href="${ROOT}/languages/">Languages</a><a href="${ROOT}/faq/">Questions</a><a href="${REPO}">GitHub</a></nav>
 </div></header>
 <main id="main">
 ${body}
