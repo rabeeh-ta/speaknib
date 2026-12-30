@@ -1,5 +1,5 @@
 Pod::Spec.new do |s|
-  s.name = 'Speaknib'
+  s.name = 'SpeaknibVoice' # not Speaknib: that is the Swift module of the app itself
   s.version = '0.1.0'
   s.summary = 'Offline dictation'
   s.license = 'Apache-2.0'
