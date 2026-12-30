@@ -23,7 +23,7 @@ export function likely(): Choice[] {
     .slice(0, 7);
 }
 
-export function Languages(p: { current: string | null; downloaded: string[]; onPick: (choice: Choice) => void; onClose: () => void }) {
+export function Languages(p: { current: string[]; downloaded: string[]; onPick: (choice: Choice) => void; onClose: () => void }) {
   const c = useColors();
   const [find, setFind] = useState("");
   const shown = LANGUAGES.filter((l) => l.name.toLowerCase().includes(find.trim().toLowerCase()));
@@ -49,8 +49,8 @@ export function Languages(p: { current: string | null; downloaded: string[]; onP
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={<Text style={[s.text, s.row, { color: c.soft }]}>No language with that name.</Text>}
             renderItem={({ item: l }) => (
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: l.lang === p.current }} onPress={() => p.onPick(l)} style={({ pressed }) => [s.row, { borderColor: c.line }, pressed && { backgroundColor: c.panel }]}>
-                <Text style={[s.rowText, { color: c.ink, fontWeight: l.lang === p.current ? "700" : "400" }]}>{l.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: p.current.includes(l.lang) }} onPress={() => p.onPick(l)} style={({ pressed }) => [s.row, { borderColor: c.line }, pressed && { backgroundColor: c.panel }]}>
+                <Text style={[s.rowText, { color: c.ink, fontWeight: p.current.includes(l.lang) ? "700" : "400" }]}>{l.name}</Text>
                 <Text style={[s.small, { color: c.soft }]}>{p.downloaded.includes(l.model.file) ? "Downloaded" : `${Math.round(l.model.size / 1e6)} MB`}</Text>
               </Pressable>
             )}

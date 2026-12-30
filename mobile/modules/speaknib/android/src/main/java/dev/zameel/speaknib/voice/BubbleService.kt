@@ -77,6 +77,7 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
   }
 
   private fun show() {
+    bubble.speak(store.lang.takeIf { store.ready().size > 1 })
     place.x = right.coerceIn(0, maxOf(0, resources.displayMetrics.widthPixels - px(Bubble.HEIGHT)))
     place.y = (keyboardTop - px(Bubble.HEIGHT) - above).coerceIn(0, maxOf(0, resources.displayMetrics.heightPixels - px(Bubble.HEIGHT)))
     if (shown) manager.updateViewLayout(bubble, place) else manager.addView(bubble, place)
@@ -107,6 +108,11 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
       heard = { text, level -> ui.post { if (dictation != null) bubble.hear(text, level) } },
       done = { result -> ui.post { finished(result, lang) } },
     )
+  }
+
+  override fun nextLanguage() {
+    store.next()
+    show()
   }
 
   override fun cancel() {

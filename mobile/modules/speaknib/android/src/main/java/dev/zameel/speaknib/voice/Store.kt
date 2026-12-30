@@ -24,7 +24,26 @@ internal class Store(context: Context) {
 
   fun downloaded() = dir.list { _, n -> n.endsWith(".tzf") }?.toList() ?: emptyList()
 
-  fun choose(model: String, lang: String) = prefs.edit().putString("model", model).putString("lang", lang).apply()
+  /** Every language the person speaks, as model to language, downloaded or not. */
+  var languages: List<Pair<String, String>>
+    get() = prefs.getString("languages", null)?.lines()?.filter { it.isNotEmpty() }?.map { it.substringBefore('|') to it.substringAfter('|') }
+      ?: listOfNotNull(model?.let { m -> lang?.let { m to it } })
+    set(all) = prefs.edit().putString("languages", all.joinToString("\n") { "${it.first}|${it.second}" }).apply()
+
+  fun choose(model: String, lang: String) {
+    if (model to lang !in languages) languages = languages + (model to lang)
+    prefs.edit().putString("model", model).putString("lang", lang).apply()
+  }
+
+  /** The languages that the button can switch between. */
+  fun ready() = languages.filter { file(it.first).isFile }
+
+  fun next() {
+    val all = ready()
+    if (all.isEmpty()) return
+    val (model, lang) = all[(all.indexOf(this.model to this.lang) + 1) % all.size]
+    choose(model, lang)
+  }
 
   /** Writes to a temporary file first, so a broken download never stays under the real name. */
   fun download(name: String, url: String, size: Long, sha256: String, progress: (Float) -> Unit) {

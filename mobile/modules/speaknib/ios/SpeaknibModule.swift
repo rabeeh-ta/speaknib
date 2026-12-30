@@ -21,6 +21,7 @@ public class SpeaknibModule: Module {
         "model": Store.model,
         "lang": Store.lang,
         "downloaded": Store.downloaded(),
+        "languages": Store.languages.map { $0.split(separator: "|").map(String.init) }.filter { $0.count == 2 }.map { ["model": $0[0], "lang": $0[1]] },
         "welcomed": Store.welcomed,
         "session": Listener.shared.until.map { $0.timeIntervalSince1970 * 1000 },
       ]
@@ -30,9 +31,18 @@ public class SpeaknibModule: Module {
       try await Store.download(file, from: url, size: size, sha256: sha256) { [weak self] done in
         self?.sendEvent("onProgress", ["file": file, "done": done])
       }
+      await MainActor.run { Listener.shared.languagesChanged() }
     }
 
-    Function("choose") { (model: String, lang: String) in Store.choose(model, lang) }
+    Function("choose") { (model: String, lang: String) in
+      Store.choose(model, lang)
+      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+    }
+
+    Function("setLanguages") { (all: [[String: String]]) in
+      Store.languages = all.compactMap { it in it["model"].flatMap { model in it["lang"].map { "\(model)|\($0)" } } }
+      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+    }
 
     Function("setWelcomed") { (done: Bool) in Store.welcomed = done }
 

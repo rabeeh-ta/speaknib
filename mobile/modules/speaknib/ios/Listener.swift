@@ -30,7 +30,7 @@ final class Listener {
 
   private init() {
     state.number = Shared.read().number
-    observers = [Signal.toggle.observe { [weak self] in self?.toggle() }, Signal.cancel.observe { [weak self] in self?.cancel() }]
+    observers = [Signal.toggle.observe { [weak self] in self?.toggle() }, Signal.cancel.observe { [weak self] in self?.cancel() }, Signal.language.observe { [weak self] in self?.nextLanguage() }]
     NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
       // a phone call, for example: the microphone is gone, and only the person can start it again
       if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue { self?.stop() }
@@ -49,8 +49,7 @@ final class Listener {
     try listen()
     extend()
     if state.phase == .off { update { $0.phase = .ready } }
-    // the first dictation should not wait for the model
-    if let (path, _) = chosen() { work.async { _ = self.load(path) } }
+    languagesChanged()
   }
 
   func stop() {
@@ -101,6 +100,20 @@ final class Listener {
       self.waiting = []
       DispatchQueue.main.async { if self.state.phase == .listening, self.state.text != text { self.update { $0.text = text } } }
     }
+  }
+
+  /// Tells the keyboard which language is on, and has its model ready for the next dictation.
+  func languagesChanged() {
+    let speaking = Store.ready().count > 1 ? Store.lang ?? "" : ""
+    if speaking != state.speaking { update { $0.speaking = speaking } }
+    if until != nil, let (path, _) = chosen() { work.async { if self.dictation == nil { _ = self.load(path) } } }
+  }
+
+  private func nextLanguage() {
+    guard state.phase == .ready else { return }
+    Store.next()
+    languagesChanged()
+    onChange?()
   }
 
   private func toggle() {

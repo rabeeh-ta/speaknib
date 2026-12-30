@@ -16,6 +16,7 @@ final class KeyboardViewController: UIInputViewController {
   private let status = UILabel()
   private let mic = UIButton(type: .system)
   private let cancel = UIButton(type: .system)
+  private let language = UIButton(type: .system)
   private let rows = UIStackView()
   private var page = Page.letters
   private var capital = false
@@ -48,10 +49,19 @@ final class KeyboardViewController: UIInputViewController {
     cancel.tintColor = shade(0.09, 0.95)
     cancel.accessibilityLabel = "Cancel dictation"
     cancel.addAction(UIAction { _ in Signal.cancel.send() }, for: .touchUpInside)
+    language.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+    language.tintColor = shade(0.09, 0.95)
+    language.backgroundColor = shade(1, 0.42)
+    language.layer.cornerRadius = 21
+    language.isHidden = true
+    language.addAction(UIAction { _ in
+      UIImpactFeedbackGenerator(style: .light).impactOccurred()
+      Signal.language.send()
+    }, for: .touchUpInside)
     mic.layer.cornerRadius = 21
     mic.addAction(UIAction { [weak self] _ in self?.dictate() }, for: .touchUpInside)
 
-    let top = UIStackView(arrangedSubviews: [cancel, status, mic])
+    let top = UIStackView(arrangedSubviews: [cancel, status, language, mic])
     top.alignment = .center
     top.spacing = 8
     rows.axis = .vertical
@@ -69,6 +79,8 @@ final class KeyboardViewController: UIInputViewController {
       all.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
       cancel.widthAnchor.constraint(equalToConstant: 44),
       mic.widthAnchor.constraint(equalToConstant: 60),
+      language.widthAnchor.constraint(greaterThanOrEqualToConstant: 52),
+      language.heightAnchor.constraint(equalToConstant: 42),
       mic.heightAnchor.constraint(equalToConstant: 42),
       top.heightAnchor.constraint(equalToConstant: 44),
       rows.heightAnchor.constraint(equalToConstant: 204),
@@ -113,6 +125,9 @@ final class KeyboardViewController: UIInputViewController {
       if let asked, shared.finished > asked, Date().timeIntervalSince(shared.finished) < 15 { type(shared) }
       asked = nil
     }
+    language.isHidden = shared.speaking.isEmpty || shared.phase != .ready
+    language.setTitle(shared.speaking.uppercased(), for: .normal)
+    language.accessibilityLabel = "Speaking \(Locale.current.localizedString(forIdentifier: shared.speaking) ?? shared.speaking). Tap for your next language"
     switch shared.phase {
     case .off: show(.off, "To dictate, tap Start listening in Speaknib.")
     case .ready: show(.ready, shared.problem.isEmpty ? "Tap to talk" : shared.problem)

@@ -11,7 +11,7 @@ const STEPS = ["hello", "language", "microphone", "button", "try"] as const;
 type Step = (typeof STEPS)[number];
 const SCENES: Record<Step, Scene> = { hello: "hello", language: "calm", microphone: "voice", button: "button", try: "calm" };
 
-/** First run: a language, the microphone, the voice button, and one real sentence. */
+/** First run: the languages, the microphone, the voice button, and one real sentence. */
 export function Welcome(p: Setup) {
   const c = useColors();
   const still = useStill();
@@ -19,7 +19,10 @@ export function Welcome(p: Setup) {
   const window = useWindowDimensions();
   // Android may close the app while the person is in its settings: go on with the first step not done yet
   const [step, setStep] = useState<Step>(() => (p.language ? (p.button ? "try" : "microphone") : "hello"));
-  const [choice, setChoice] = useState<Choice>(() => LANGUAGES.find((l) => l.lang === p.lang) ?? likely()[0]);
+  const [chosen, setChosen] = useState<Choice[]>(() => {
+    const mine = [...p.languages].sort((a, b) => Number(b.lang === p.lang) - Number(a.lang === p.lang)).flatMap((l) => LANGUAGES.find((x) => x.lang === l.lang) ?? []);
+    return mine.length ? mine : [likely()[0]];
+  });
   const [written, setWritten] = useState(false);
   const [typing, setTyping] = useState(false);
   const level = useRef(0);
@@ -69,12 +72,12 @@ export function Welcome(p: Setup) {
           {step === "hello" && <Hello next={() => go(1)} />}
           {step === "language" && (
             <Language
-              choice={choice}
-              ready={p.downloaded.includes(choice.model.file)}
+              chosen={chosen}
+              downloaded={p.downloaded}
               busy={p.progress !== null}
-              onPick={setChoice}
+              onPick={(l) => setChosen((all) => (all.includes(l) ? all.filter((x) => x !== l) : [...all, l]))}
               next={() => {
-                p.choose(choice);
+                p.speak(chosen);
                 go(2);
               }}
             />
@@ -89,14 +92,14 @@ export function Welcome(p: Setup) {
           {p.error !== "" && step !== "language" ? (
             <View style={w.wrong}>
               <Text style={[s.small, s.fill, { color: c.alert }]}>{p.error}</Text>
-              <Button label="Try again" onPress={() => p.choose(choice)} />
+              <Button label="Try again" onPress={() => p.speak(chosen)} />
             </View>
           ) : (
             p.progress !== null && (
-              <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress * 100) }}>
-                <Text style={[s.small, { color: c.soft }]}>{`Downloading ${choice.name}, ${Math.round(p.progress * 100)}%. You can go on.`}</Text>
+              <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress.done * 100) }}>
+                <Text style={[s.small, { color: c.soft }]}>{`Downloading ${p.progress.name}, ${Math.round(p.progress.done * 100)}%${p.progress.more ? `, then ${p.progress.more} more` : ""}. You can go on.`}</Text>
                 <View style={[w.track, { backgroundColor: c.line }]}>
-                  <View style={[w.bar, { width: `${p.progress * 100}%` }]} />
+                  <View style={[w.bar, { width: `${p.progress.done * 100}%` }]} />
                 </View>
               </View>
             )
@@ -135,21 +138,25 @@ function Hello({ next }: { next: () => void }) {
   );
 }
 
-function Language(p: { choice: Choice; ready: boolean; busy: boolean; onPick: (l: Choice) => void; next: () => void }) {
+function Language(p: { chosen: Choice[]; downloaded: string[]; busy: boolean; onPick: (l: Choice) => void; next: () => void }) {
   const c = useColors();
   const [all, setAll] = useState(false);
   const [first] = useState(likely);
-  const shown = first.includes(p.choice) ? first : [p.choice, ...first];
+  // stays in place while choosing, and keeps what came from the full list
+  const [extra, setExtra] = useState(() => p.chosen.filter((l) => !first.includes(l)));
+  const missing = p.chosen.filter((l) => !p.downloaded.includes(l.model.file));
+  const size = [...new Set(missing.map((l) => l.model))].reduce((sum, m) => sum + m.size, 0);
+  const count = (all: Choice[]) => (all.length === 1 ? all[0].name : `${all.length} languages`);
   return (
     <>
-      <Title text="It downloads once, then works without internet. You can change it later.">What do you speak?</Title>
+      <Title text="Choose every language you speak. They download once, then work without internet.">What do you speak?</Title>
       <View style={w.chips}>
-        {shown.map((l) => {
-          const on = l === p.choice;
+        {[...extra, ...first].map((l) => {
+          const on = p.chosen.includes(l);
           return (
             <Pressable
               key={l.lang}
-              accessibilityRole="radio"
+              accessibilityRole="checkbox"
               accessibilityState={{ checked: on, disabled: p.busy }}
               disabled={p.busy}
               onPress={() => p.onPick(l)}
@@ -163,13 +170,14 @@ function Language(p: { choice: Choice; ready: boolean; busy: boolean; onPick: (l
           <Text style={[w.chipText, w.link, { color: c.ink }]}>All languages</Text>
         </Pressable>
       </View>
-      <Button primary label={p.busy ? "Downloading" : p.ready ? `Continue with ${p.choice.name}` : `Download ${p.choice.name}, ${Math.round(p.choice.model.size / 1e6)} MB`} disabled={p.busy} onPress={p.next} />
+      <Button primary label={p.busy ? "Downloading" : !p.chosen.length ? "Choose a language" : missing.length ? `Download ${count(missing)}, ${Math.round(size / 1e6)} MB` : `Continue with ${count(p.chosen)}`} disabled={p.busy || !p.chosen.length} onPress={p.next} />
       {all && (
         <Languages
-          current={p.choice.lang}
-          downloaded={p.ready ? [p.choice.model.file] : []}
+          current={p.chosen.map((l) => l.lang)}
+          downloaded={p.downloaded}
           onPick={(l) => {
-            p.onPick(l);
+            if (!first.includes(l) && !extra.includes(l)) setExtra([...extra, l]);
+            if (!p.chosen.includes(l)) p.onPick(l);
             setAll(false);
           }}
           onClose={() => setAll(false)}

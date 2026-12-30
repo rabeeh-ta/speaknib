@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Image, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Speaknib from "../modules/speaknib";
-import { Languages, nameOf } from "./Languages";
+import { LANGUAGES, Languages, nameOf } from "./Languages";
 import { IOS, type Setup } from "./setup";
 import { Button, s, useColors } from "./ui";
 
 export function Home(p: Setup) {
   const c = useColors();
   const [picking, setPicking] = useState(false);
+  const mine = LANGUAGES.filter((l) => p.downloaded.includes(l.model.file) && p.languages.some((x) => x.lang === l.lang));
   const ready = p.language && p.allowed && p.button;
 
   return (
@@ -40,15 +41,26 @@ export function Home(p: Setup) {
           done={p.language}
           detail={
             p.progress !== null
-              ? `Downloading, ${Math.round(p.progress! * 100)}%`
+              ? `Downloading ${p.progress.name}, ${Math.round(p.progress.done * 100)}%`
               : p.language
                 ? nameOf(p.lang!)
                 : "A download of 30 to 40 MB, once. Then it works offline."
           }
-          action={p.language ? "Change" : "Choose"}
+          action={p.language ? "Add a language" : "Choose"}
           disabled={p.progress !== null}
           onPress={() => setPicking(true)}
-        />
+        >
+          {mine.length > 1 && (
+            <>
+              <View style={s.chips}>
+                {mine.map((l) => (
+                  <Button key={l.lang} label={l.name} primary={l.lang === p.lang} onPress={() => p.choose(l)} />
+                ))}
+              </View>
+              <Text style={[s.small, { color: c.soft }]}>{IOS ? "While listening is on, the letters next to the keyboard's microphone switch language too." : "The letters on the voice button switch language too."}</Text>
+            </>
+          )}
+        </Step>
         {p.error !== "" && <Text style={[s.text, { color: c.alert }]}>{p.error}</Text>}
         <Step title="Microphone" done={p.allowed} detail={p.allowed ? "Allowed" : IOS ? "Used only while you have listening turned on." : "Used only after you tap the voice button."} action={p.allowed ? undefined : IOS ? "Continue" : "Allow"} onPress={p.allow} />
         <Step
@@ -83,12 +95,12 @@ export function Home(p: Setup) {
         />
         <Button label="Show the welcome again" onPress={() => p.setWelcomed(false)} />
       </ScrollView>
-      {picking && <Languages current={p.lang} downloaded={p.downloaded} onPick={(l) => { setPicking(false); p.choose(l); }} onClose={() => setPicking(false)} />}
+      {picking && <Languages current={p.lang ? [p.lang] : []} downloaded={p.downloaded} onPick={(l) => { setPicking(false); p.choose(l); }} onClose={() => setPicking(false)} />}
     </SafeAreaView>
   );
 }
 
-function Step(p: { title: string; detail: string; done: boolean; action?: string; disabled?: boolean; onPress: () => void }) {
+function Step(p: { title: string; detail: string; done: boolean; action?: string; disabled?: boolean; children?: ReactNode; onPress: () => void }) {
   const c = useColors();
   return (
     <View style={[s.step, { backgroundColor: c.panel, borderColor: c.line }]}>
@@ -97,6 +109,7 @@ function Step(p: { title: string; detail: string; done: boolean; action?: string
         {p.done && <Text style={[s.done, { color: c.soft }]}>Done</Text>}
       </View>
       <Text style={[s.text, { color: c.soft }]}>{p.detail}</Text>
+      {p.children}
       {p.action && <Button label={p.action} primary={!p.done} disabled={p.disabled} onPress={p.onPress} />}
     </View>
   );

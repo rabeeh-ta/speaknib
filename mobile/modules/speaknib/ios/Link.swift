@@ -15,6 +15,8 @@ struct Shared: Codable {
   var result = ""
   var finished = Date.distantPast
   var lang = ""
+  /// The language in use, for people who speak several. Empty for those who speak one.
+  var speaking = ""
   /// Why the last dictation gave nothing.
   var problem = ""
 
@@ -38,7 +40,7 @@ enum Signal: String {
   /// From the app: read the shared state again.
   case changed
   /// From the keyboard.
-  case toggle, cancel
+  case toggle, cancel, language
 
   private var name: String { "com.speaknib.www.\(rawValue)" }
 

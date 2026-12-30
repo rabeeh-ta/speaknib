@@ -29,7 +29,7 @@ class SpeaknibModule : Module() {
       val on = context.getSystemService(AccessibilityManager::class.java)
         .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
         .any { it.resolveInfo.serviceInfo.packageName == context.packageName }
-      mapOf("button" to on, "model" to store.model, "lang" to store.lang, "downloaded" to store.downloaded(), "welcomed" to store.prefs.getBoolean("welcomed", false))
+      mapOf("button" to on, "model" to store.model, "lang" to store.lang, "downloaded" to store.downloaded(), "languages" to store.languages.map { mapOf("model" to it.first, "lang" to it.second) }, "welcomed" to store.prefs.getBoolean("welcomed", false))
     }
 
     AsyncFunction("download") Coroutine { file: String, url: String, size: Double, sha256: String ->
@@ -39,6 +39,8 @@ class SpeaknibModule : Module() {
     }
 
     Function("choose") { model: String, lang: String -> store.choose(model, lang) }
+
+    Function("setLanguages") { all: List<Map<String, String>> -> store.languages = all.map { it.getValue("model") to it.getValue("lang") } }
 
     Function("setWelcomed") { done: Boolean -> store.prefs.edit().putBoolean("welcomed", done).apply() }
 

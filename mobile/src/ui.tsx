@@ -37,6 +37,7 @@ export function Button(p: { label: string; primary?: boolean; disabled?: boolean
 }
 
 export const s = StyleSheet.create({
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   fill: { flex: 1 },
   page: { padding: 20, gap: 14, paddingBottom: 60 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },

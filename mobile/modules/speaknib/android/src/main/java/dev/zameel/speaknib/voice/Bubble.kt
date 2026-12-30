@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
@@ -16,6 +17,7 @@ import android.view.ViewConfiguration
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.util.Locale
 import kotlin.math.abs
 
 private const val INK = 0xFF121212.toInt()
@@ -29,6 +31,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   interface Actions {
     fun tap()
     fun cancel()
+    fun nextLanguage()
     fun drag(dx: Float, dy: Float)
     fun dropped()
   }
@@ -44,6 +47,22 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
     ellipsize = TextUtils.TruncateAt.START
   }
   private val main = Main(context)
+  /** The language in use, for people who speak several: a tap goes to the next one. */
+  private val language = TextView(context).apply {
+    setTextColor(Color.WHITE)
+    textSize = 14f
+    typeface = Typeface.DEFAULT_BOLD
+    gravity = Gravity.CENTER
+    minWidth = px(48)
+    setPadding(px(14), 0, 0, 0)
+    background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null)
+    setOnClickListener {
+      performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+      actions.nextLanguage()
+    }
+  }
+  private var idle = true
+  private var code: String? = null
 
   init {
     gravity = Gravity.CENTER_VERTICAL
@@ -53,6 +72,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
       cornerRadius = 26 * dp
     }
     addView(close, LayoutParams(px(48), px(HEIGHT)))
+    addView(language, LayoutParams(LayoutParams.WRAP_CONTENT, px(HEIGHT)))
     addView(words, LayoutParams(px(190), LayoutParams.WRAP_CONTENT))
     addView(main, LayoutParams(px(HEIGHT), px(HEIGHT)))
     show(State.Idle)
@@ -60,6 +80,8 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
 
   fun show(state: State) {
     val open = state != State.Idle
+    idle = !open
+    speak(code)
     close.visibility = if (state == State.Listening) VISIBLE else GONE
     words.visibility = if (open) VISIBLE else GONE
     words.setPadding(if (state == State.Finishing) px(18) else 0, 0, px(8), 0)
@@ -69,6 +91,15 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
     main.isEnabled = state != State.Finishing
     main.alpha = if (state == State.Finishing) 0.5f else 1f
     main.level = if (state == State.Listening) 0f else null
+  }
+
+  /** Null when there is only one language, which needs no button. */
+  fun speak(code: String?) {
+    this.code = code
+    language.visibility = if (code != null && idle) VISIBLE else GONE
+    if (code == null) return
+    language.text = code.uppercase(Locale.ROOT)
+    language.contentDescription = context.getString(R.string.speaknib_language, Locale.forLanguageTag(code).displayName)
   }
 
   fun hear(text: String, level: Float) {

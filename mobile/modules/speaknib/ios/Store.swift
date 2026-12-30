@@ -37,7 +37,28 @@ enum Store {
     ((try? FileManager.default.contentsOfDirectory(atPath: folder().path)) ?? []).filter { $0.hasSuffix(".tzf") }
   }
 
+  /// Every language the person speaks, as "model|language", downloaded or not.
+  static var languages: [String] {
+    get { defaults.stringArray(forKey: "languages") ?? model.flatMap { model in lang.map { ["\(model)|\($0)"] } } ?? [] }
+    set { defaults.set(newValue, forKey: "languages") }
+  }
+
+  /// The languages that the keyboard can switch between.
+  static func ready() -> [String] {
+    let files = downloaded()
+    return languages.filter { it in files.contains { it.hasPrefix("\($0)|") } }
+  }
+
+  static func next() {
+    let all = ready()
+    guard !all.isEmpty else { return }
+    let now = all.firstIndex(of: "\(model ?? "")|\(lang ?? "")") ?? -1
+    let to = all[(now + 1) % all.count].split(separator: "|").map(String.init)
+    choose(to[0], to[1])
+  }
+
   static func choose(_ model: String, _ lang: String) {
+    if !languages.contains("\(model)|\(lang)") { languages.append("\(model)|\(lang)") }
     defaults.set(model, forKey: "model")
     defaults.set(lang, forKey: "lang")
   }
