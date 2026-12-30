@@ -6,6 +6,32 @@ private func shade(_ light: CGFloat, _ dark: CGFloat) -> UIColor {
   UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? dark : light, alpha: 1) }
 }
 
+/// The nib of the logo, in one color, with its slit and eye cut out.
+private let logo: UIImage = {
+  let side: CGFloat = 28
+  return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+    let c = context.cgContext
+    c.scaleBy(x: side / 557, y: side / 557)
+    c.translateBy(x: -235, y: -232)
+    let body = UIBezierPath()
+    body.move(to: CGPoint(x: 247, y: 777))
+    body.addLine(to: CGPoint(x: 557.4, y: 742.5))
+    body.addArc(withCenter: CGPoint(x: 530, y: 494), radius: 250, startAngle: atan2(248.5, 27.4), endAngle: atan2(-27.4, -248.5), clockwise: false)
+    body.close()
+    body.lineWidth = 24
+    body.lineJoinStyle = .round
+    body.fill()
+    body.stroke()
+    c.setBlendMode(.clear)
+    let slit = UIBezierPath()
+    slit.move(to: CGPoint(x: 226, y: 798))
+    slit.addLine(to: CGPoint(x: 530, y: 494))
+    slit.lineWidth = 34
+    slit.stroke()
+    UIBezierPath(arcCenter: CGPoint(x: 530, y: 494), radius: 66, startAngle: 0, endAngle: 2 * .pi, clockwise: true).fill()
+  }.withRenderingMode(.alwaysTemplate)
+}()
+
 /// Written without spaces between words.
 private let unspaced: Set = ["zh", "ja", "yue", "th", "lo", "my", "km"]
 
@@ -151,7 +177,7 @@ final class KeyboardViewController: UIInputViewController {
     cancel.isHidden = !on
     mic.isEnabled = phase != .finishing
     mic.alpha = phase == .finishing ? 0.5 : 1
-    mic.setImage(UIImage(systemName: on ? "checkmark" : "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
+    mic.setImage(on ? UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)) : logo, for: .normal)
     mic.accessibilityLabel = on ? "Finish and type" : "Start dictating"
     mic.backgroundColor = phase == .off ? shade(0.8, 0.3) : amber
     mic.tintColor = phase == .off ? shade(0.2, 0.9) : nib

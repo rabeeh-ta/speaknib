@@ -27,8 +27,8 @@ export function Home(p: Setup) {
             ? !ready
               ? "A keyboard with a microphone that types what you say, without internet."
               : p.listening
-                ? "Go to any app, hold the globe key and choose Speaknib, then tap its microphone. Listening ends 10 minutes after the last time you dictate."
-                : "iPhone gives keyboards no microphone, so this app listens for the Speaknib keyboard. Until you tap the keyboard's microphone, what it hears is thrown away at once."
+                ? "Go to any app, hold the globe key and choose Speaknib, then tap its yellow button. Listening ends 10 minutes after the last time you dictate."
+                : "iPhone gives keyboards no microphone, so this app listens for the Speaknib keyboard. Until you tap the keyboard's yellow button, what it hears is thrown away at once."
             : ready
             ? "Open any app and tap a text box. The voice button appears above your keyboard: tap it, talk, tap again."
             : "Keep the keyboard you have. Speaknib adds a voice button above it, and works without internet."}
@@ -57,7 +57,7 @@ export function Home(p: Setup) {
                   <Button key={l.lang} label={l.name} primary={l.lang === p.lang} onPress={() => p.choose(l)} />
                 ))}
               </View>
-              <Text style={[s.small, { color: c.soft }]}>{IOS ? "While listening is on, the letters next to the keyboard's microphone switch language too." : "The letters on the voice button switch language too."}</Text>
+              <Text style={[s.small, { color: c.soft }]}>{IOS ? "While listening is on, the letters next to the keyboard's yellow button switch language too." : "The letters on the voice button switch language too."}</Text>
             </>
           )}
         </Step>

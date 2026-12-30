@@ -117,12 +117,19 @@ function Demo({ top }: { top: number }) {
   const pressed = at === 3 || at === 13;
   const typed = at >= 15;
   const button = (
-    <View style={[st.bubble, listening && st.open, IOS && st.strip, pressed && !IOS && st.pressed]}>
+    <View style={[st.bubble, !listening && !IOS && st.amber, listening && st.open, IOS && st.strip, pressed && !IOS && st.pressed]}>
       {listening && <Text style={[st.words, IOS && { color: NIB }]} numberOfLines={1} ellipsizeMode="head">{at < 6 ? "Listening…" : SAY.slice(0, at - 5).join(" ")}</Text>}
-      <View style={[st.dot, (listening || IOS) && { backgroundColor: AMBER }, pressed && IOS && st.pressed]}>
-        <Svg width={20} height={20} viewBox="0 0 24 24">
-          <Path d={listening ? "M5.5 12.5l4.3 4.3 8.7-9.3" : "M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3.1"} stroke={listening || IOS ? NIB : "#ffffff"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </Svg>
+      <View style={[st.dot, { backgroundColor: AMBER }, pressed && IOS && st.pressed]}>
+        {!listening && (
+          <Svg width={26} height={26} viewBox="235 232 557 557">
+            <Path d="M247 777L557.4 742.5A250 250 0 1 0 281.5 466.6Z" fill={NIB} stroke={NIB} strokeWidth={24} strokeLinejoin="round" />
+            <Path d="M226 798L530 494" stroke={AMBER} strokeWidth={34} />
+            <Circle cx={530} cy={494} r={66} fill={AMBER} />
+          </Svg>
+        )}
+        {listening && <Svg width={20} height={20} viewBox="0 0 24 24">
+          <Path d="M5.5 12.5l4.3 4.3 8.7-9.3" stroke={NIB} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>}
       </View>
     </View>
   );
@@ -150,10 +157,12 @@ const st = StyleSheet.create({
   faint: { color: "#767676" },
   bubble: { alignSelf: "flex-end", flexDirection: "row", alignItems: "center", backgroundColor: "#121212", borderRadius: 23, height: 46, minWidth: 46, justifyContent: "flex-end" },
   open: { width: 220 },
+  // on an amber page the button needs an edge
+  amber: { backgroundColor: AMBER, borderWidth: 2, borderColor: NIB },
   strip: { width: "100%", height: 40, backgroundColor: "transparent" },
   pressed: { transform: [{ scale: 0.88 }] },
   words: { flex: 1, color: "#ffffff", fontSize: 14, paddingLeft: 18 },
-  dot: { width: 34, height: 34, margin: 6, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  dot: { width: 34, height: 34, marginHorizontal: 6, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   keys: { backgroundColor: "#d98f00", marginHorizontal: -34, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14, gap: 8 },
   keyRow: { flexDirection: "row", justifyContent: "center", gap: 6 },
   key: { width: 27, height: 26, borderRadius: 6, backgroundColor: "#ffd98a" },

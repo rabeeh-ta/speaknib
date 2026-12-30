@@ -23,9 +23,10 @@ import kotlin.math.abs
 private const val INK = 0xFF121212.toInt()
 private const val EDGE = 0xFF404040.toInt()
 private const val AMBER = 0xFFFFB627.toInt()
+private const val AMBER_EDGE = 0xFFD98F00.toInt()
 private const val ON_AMBER = 0xFF1D2433.toInt()
 
-/** The button over other apps: a microphone, which opens into a strip with the words while listening. */
+/** The button over other apps: the nib of the logo on its amber, which opens into a strip with the words while listening. */
 @SuppressLint("ViewConstructor")
 internal class Bubble(context: Context, private val actions: Actions) : LinearLayout(context) {
   interface Actions {
@@ -49,13 +50,13 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   private val main = Main(context)
   /** The language in use, for people who speak several: a tap goes to the next one. */
   private val language = TextView(context).apply {
-    setTextColor(Color.WHITE)
+    setTextColor(ON_AMBER)
     textSize = 14f
     typeface = Typeface.DEFAULT_BOLD
     gravity = Gravity.CENTER
     minWidth = px(48)
     setPadding(px(14), 0, 0, 0)
-    background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null)
+    background = RippleDrawable(ColorStateList.valueOf(0x33000000), null, null)
     setOnClickListener {
       performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
       actions.nextLanguage()
@@ -66,11 +67,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
 
   init {
     gravity = Gravity.CENTER_VERTICAL
-    background = GradientDrawable().apply {
-      setColor(INK)
-      setStroke(px(1), EDGE)
-      cornerRadius = 26 * dp
-    }
+    background = GradientDrawable().apply { cornerRadius = 26 * dp }
     addView(close, LayoutParams(px(48), px(HEIGHT)))
     addView(language, LayoutParams(LayoutParams.WRAP_CONTENT, px(HEIGHT)))
     addView(words, LayoutParams(px(190), LayoutParams.WRAP_CONTENT))
@@ -81,12 +78,18 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   fun show(state: State) {
     val open = state != State.Idle
     idle = !open
+    (background as GradientDrawable).apply {
+      setColor(if (open) INK else AMBER)
+      setStroke(px(1), if (open) EDGE else AMBER_EDGE)
+    }
     speak(code)
     close.visibility = if (state == State.Listening) VISIBLE else GONE
     words.visibility = if (open) VISIBLE else GONE
     words.setPadding(if (state == State.Finishing) px(18) else 0, 0, px(8), 0)
     if (open) words.setText(if (state == State.Listening) R.string.speaknib_listening else R.string.speaknib_finishing)
-    main.setImageResource(if (open) R.drawable.speaknib_check else R.drawable.speaknib_mic)
+    main.setImageResource(if (open) R.drawable.speaknib_check else R.drawable.speaknib_nib)
+    // the nib has colors of its own
+    main.imageTintList = if (open) ColorStateList.valueOf(if (state == State.Listening) ON_AMBER else Color.WHITE) else null
     main.contentDescription = context.getString(if (open) R.string.speaknib_stop else R.string.speaknib_start)
     main.isEnabled = state != State.Finishing
     main.alpha = if (state == State.Finishing) 0.5f else 1f
@@ -127,7 +130,6 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
     var level: Float? = null
       set(value) {
         field = value
-        imageTintList = ColorStateList.valueOf(if (value == null) Color.WHITE else ON_AMBER)
         invalidate()
       }
 

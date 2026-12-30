@@ -46,6 +46,9 @@ adb("install", "-r", "-g", apk)
 service = f"{APP}/dev.zameel.speaknib.voice.BubbleService"
 adb("shell", "settings", "put", "secure", "enabled_accessibility_services", service)
 adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
+# a slow emulator says that its own apps do not respond
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS", check=False)
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
 for extra in (["enter"], ["clock", "-e", "hhmm", "0941"], ["battery", "-e", "level", "100", "-e", "plugged", "false"],

@@ -209,7 +209,7 @@ function Microphone(p: { allowed: boolean; allow: () => void; level: { current: 
   if (!allowed)
     return (
       <>
-        <Title text={IOS ? "Speaknib writes down only what you say after tapping its microphone, until you tap again." : "Speaknib listens only after you tap the voice button, and stops when you tap again."}>Let it hear you</Title>
+        <Title text={IOS ? "Speaknib writes down only what you say after tapping its yellow button, until you tap again." : "Speaknib listens only after you tap the voice button, and stops when you tap again."}>Let it hear you</Title>
         <Button primary label={IOS ? "Continue" : "Allow microphone"} onPress={p.allow} />
       </>
     );
@@ -295,7 +295,7 @@ function Try({ setup: p, written, onWritten }: { setup: Setup; written: boolean;
     );
   return (
     <>
-      <Title text={p.language ? (IOS ? "Tap the box, hold the globe key and choose Speaknib. Tap its microphone, say anything, and tap again." : "Tap the box, then the voice button. Say anything, and tap again.") : "You can try it as soon as your language is here."}>Say your first sentence</Title>
+      <Title text={p.language ? (IOS ? "Tap the box, hold the globe key and choose Speaknib. Tap its yellow button, say anything, and tap again." : "Tap the box, then the voice button. Say anything, and tap again.") : "You can try it as soon as your language is here."}>Say your first sentence</Title>
       <TextInput
         multiline
         editable={p.language}
