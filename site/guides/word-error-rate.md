@@ -50,4 +50,4 @@ As a rough guide:
 
 Use WER to rule things out, then test with your own voice. Record two minutes of what you really do, run it through each tool, and count the corrections. Your microphone and your subject matter more than a decimal point in a table.
 
-Talkpen lists [the published figures for every language](/languages/), including the ones that aren't flattering.
+Speaknib lists [the published figures for every language](/languages/), including the ones that aren't flattering.

@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, langName, type RecordMsg, type Source, type Status, type Summary, type Transcript, type Word } from "./api";
+import { VOICES, api, langName, type Language, type RecordMsg, type Source, type Status, type Summary, type Transcript, type Word } from "./api";
 import icon from "./icon.svg";
 import { Icon, Keys, mb } from "./parts";
 import { clock, toSrt, toText, toVtt, transcriptLines } from "./transcript";
@@ -36,9 +36,12 @@ export function App() {
     const off = listen<{ file: string; done: number; total: number }>("download", ({ payload: d }) =>
       setDownloads((all) => ({ ...all, [d.file]: d.done / d.total })),
     );
+    // the menu bar and the shortcut change settings too
+    const changed = listen("settings", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
       off.then((f) => f());
+      changed.then((f) => f());
     };
   }, [refresh]);
 
@@ -87,7 +90,7 @@ export function App() {
   return (
     <div className="app">
       <nav data-tauri-drag-region>
-        <div className="brand" role="img" aria-label="Talkpen"><img src={icon} alt="" /><i /></div>
+        <div className="brand" role="img" aria-label="Speaknib"><img src={icon} alt="" /><i /></div>
         {PAGES.map(([id, name]) => (
           <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => setPage(id)}>
             <Icon name={id} />
@@ -95,20 +98,7 @@ export function App() {
             {id === "record" && record.on && <span className="dot" role="img" aria-label="recording" />}
           </button>
         ))}
-        <label className="language">
-          Language
-          <select
-            value={`${settings.model}|${settings.lang}`}
-            onChange={(e) => {
-              const [m, l] = e.target.value.split("|");
-              run(api.setLanguage(m, l));
-            }}
-          >
-            {status.models
-              .filter((m) => m.ready || m === model)
-              .flatMap((m) => m.langs.map((l) => <option key={m.file + l} value={`${m.file}|${l}`}>{langName(l)}</option>))}
-          </select>
-        </label>
+        <Switcher status={status} run={run} more={() => setPage("languages")} />
       </nav>
       <main>
         {error && (
@@ -124,13 +114,30 @@ export function App() {
           </div>
         )}
         {page === "dictate" && <Dictate status={status} run={run} setup={() => setWelcome(true)} />}
-        {page === "record" && <Record rec={record} ready={ready} show={show} />}
+        {page === "record" && <Record rec={record} ready={ready} show={show} status={status} progress={downloads[VOICES]} getVoices={() => download(VOICES)} />}
         {page === "file" && <FilePage job={file} ready={ready} show={show} />}
         {page === "history" && <History id={viewing} open={setViewing} onError={setError} />}
         {page === "languages" && (
-          <Languages status={status} downloads={downloads} download={download} remove={(f) => run(api.removeModel(f))} use={(m, l) => run(api.setLanguage(m, l))} />
+          <Languages status={status} downloads={downloads} download={download} remove={(f) => run(api.removeModel(f))} use={(m, l) => run(api.setLanguage(m, l))} forget={(l) => run(api.forgetLanguage(l.model, l.lang))} />
         )}
       </main>
+    </div>
+  );
+}
+
+/** One click to change language: the ones the user has chosen, and detecting. */
+function Switcher({ status, run, more }: { status: Status; run: (p: Promise<unknown>) => void; more: () => void }) {
+  const { settings } = status;
+  const now = (l: Language) => !settings.auto && l.model === settings.model && l.lang === settings.lang;
+  const mine = settings.languages.filter((l) => status.models.some((m) => m.file === l.model && m.ready));
+  return (
+    <div className="language" role="group" aria-label="Language">
+      <span>I'm speaking</span>
+      {mine.map((l) => (
+        <button key={l.model + l.lang} aria-pressed={now(l)} onClick={() => run(api.setLanguage(l.model, l.lang))}>{langName(l.lang)}</button>
+      ))}
+      {mine.length > 1 && <button aria-pressed={settings.auto} onClick={() => run(api.detectLanguage())}>Detect for me</button>}
+      <button className="link" onClick={more}>Add a language</button>
     </div>
   );
 }
@@ -140,9 +147,8 @@ function DownloadButton({ progress, onClick }: { progress?: number; onClick: () 
   return <progress value={progress} aria-label="Download progress" />;
 }
 
-function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unknown>) => void; setup: () => void }) {
+function Shortcut({ shortcut, language, run }: { shortcut: string; language: boolean; run: (p: Promise<unknown>) => void }) {
   const [recording, setRecording] = useState(false);
-  const { shortcut } = status.settings;
 
   useEffect(() => {
     if (!recording) return;
@@ -154,36 +160,52 @@ function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unkn
       // a bare key would be taken from every app; function keys are free
       if (!mods.length && !/^F\d+$/.test(e.code)) return;
       setRecording(false);
-      run(api.setShortcut([...mods, e.code].join("+")));
+      run(api.setShortcut(language, [...mods, e.code].join("+")));
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [recording, run]);
+  }, [recording, language, run]);
+
+  return (
+    <div className="shortcut">
+      {recording ? <p className="keys">Press the new shortcut, or Esc to keep this one</p> : <Keys shortcut={shortcut} />}
+      <button onClick={() => setRecording(!recording)}>{recording ? "Cancel" : "Change"}</button>
+    </div>
+  );
+}
+
+function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unknown>) => void; setup: () => void }) {
+  const { shortcut, language_shortcut } = status.settings;
+  const several = status.settings.languages.length > 1;
 
   return (
     <section>
       <h1>Speak into any app</h1>
       <div className="hero panel">
-        {recording ? <p className="keys">Press the new shortcut, or Esc to keep this one</p> : <Keys shortcut={shortcut} />}
+        <Shortcut shortcut={shortcut} language={false} run={run} />
         <dl>
           <dt>Hold</dt>
           <dd>Talk, then let go. The text is typed where your cursor is.</dd>
           <dt>Tap</dt>
           <dd>Talk hands-free. Sentences are typed as you finish them. Tap again to stop, or press Esc to cancel.</dd>
         </dl>
-        <div className="row">
-          <button onClick={() => setRecording(!recording)}>{recording ? "Cancel" : "Change shortcut"}</button>
-          <button className="link" onClick={setup}>Go through setup again</button>
-        </div>
+        {!status.shortcut_ok && <p className="warn">Another app is using this shortcut. Choose a different one.</p>}
       </div>
-      {!status.shortcut_ok && <p className="warn">Another app is using this shortcut. Choose a different one.</p>}
+      {several && (
+        <div className="hero panel small">
+          <p>Switch language from any app. Each press goes to your next one.</p>
+          <Shortcut shortcut={language_shortcut} language run={run} />
+          {!status.language_shortcut_ok && <p className="warn">Another app is using this shortcut. Choose a different one.</p>}
+        </div>
+      )}
       {!status.can_type && (
         <div className="setup">
-          <p>macOS must allow Talkpen to type into other apps. Turn it on under Privacy &amp; Security, Accessibility. Until then, dictated text is copied to the clipboard.</p>
+          <p>macOS must allow Speaknib to type into other apps. Turn it on under Privacy &amp; Security, Accessibility. Until then, dictated text is copied to the clipboard.</p>
           <button onClick={() => api.askTyping()}>Allow typing</button>
         </div>
       )}
       <textarea rows={4} placeholder="Click here and try the shortcut" aria-label="Try dictation" />
+      <button className="link" onClick={setup}>Go through setup again</button>
     </section>
   );
 }
@@ -242,16 +264,24 @@ const MODES: { name: string; about: string; sources: Source[] }[] = [
   { name: "Call", about: "You and the others, kept apart", sources: ["mic", "system"] },
 ];
 
-function Record({ rec, ready, show }: { rec: ReturnType<typeof useRecording>; ready: boolean; show: (id: string) => void }) {
+type RecordProps = { rec: ReturnType<typeof useRecording>; ready: boolean; show: (id: string) => void; status: Status; progress?: number; getVoices: () => void };
+
+function Record({ rec, ready, show, status, progress, getVoices }: RecordProps) {
   const [mode, setMode] = useState(0);
   const t: Transcript = {
-    id: "", title: "", created: 0, lang: "",
+    id: "", title: "", created: 0, lang: "", speakers: [],
     words: [...rec.tracks.mic.words, ...rec.tracks.mic.partial],
     system: [...rec.tracks.system.words, ...rec.tracks.system.partial],
   };
   const end = useRef<HTMLDivElement>(null);
   const count = t.words.length + t.system.length;
   useEffect(() => end.current?.scrollIntoView({ block: "end" }), [count]);
+  // speakers are told apart at the end: the finished transcript has them
+  const saved = rec.saved, was = useRef(saved);
+  useEffect(() => {
+    if (saved && saved !== was.current) show(saved);
+    was.current = saved;
+  }, [saved, show]);
 
   return (
     <section>
@@ -266,9 +296,15 @@ function Record({ rec, ready, show }: { rec: ReturnType<typeof useRecording>; re
         ))}
       </fieldset>
       {mode === 2 && !rec.on && <p className="hint">Use headphones, or the microphone hears the others too. Tell people you are recording.</p>}
+      {!rec.on && (
+        <div className="voices panel">
+          <p><b>Who said what</b>{status.voices ? "When you stop, Speaknib tells the voices apart and labels each speaker. You can then name them." : "Label each speaker in calls, recordings and files. Works offline after one download."}</p>
+          {status.voices ? <span className="hint">On</span> : progress === undefined ? <button onClick={getVoices}>Download, {mb(status.voices_size)}</button> : <progress value={progress} aria-label="Download progress" />}
+        </div>
+      )}
       <div className="row">
         {rec.on ? (
-          <button className="stop" disabled={rec.stopping} onClick={rec.stop}>{rec.stopping ? "Finishing" : "Stop"}</button>
+          <button className="stop" disabled={rec.stopping} onClick={rec.stop}>{!rec.stopping ? "Stop" : status.voices ? "Finding speakers" : "Finishing"}</button>
         ) : (
           <button className="primary big" disabled={!ready} onClick={() => rec.start(MODES[mode].sources)}>Record</button>
         )}
@@ -344,7 +380,7 @@ function FilePage({ job, ready, show }: { job: ReturnType<typeof useFileJob>; re
         </div>
       )}
       {job.saved && <div className="row"><button onClick={() => show(job.saved!)}>Open saved transcript</button></div>}
-      <Lines t={{ id: "", title: "", created: 0, lang: "", words: job.words, system: [] }} />
+      <Lines t={{ id: "", title: "", created: 0, lang: "", words: job.words, system: [], speakers: [] }} />
     </section>
   );
 }
@@ -355,7 +391,7 @@ function Lines({ t }: { t: Transcript }) {
       {transcriptLines(t).map((l, i) => (
         <li key={i}>
           <time>{clock(l.start)}</time>
-          <p dir="auto">{l.who && <b>{l.who}</b>}{l.text}</p>
+          <p dir="auto">{l.who && <b data-speaker={l.speaker === undefined ? undefined : l.speaker % 6}>{l.who}</b>}{l.text}</p>
         </li>
       ))}
     </ol>
@@ -393,6 +429,22 @@ function History({ id, open, onError }: { id?: string; open: (id?: string) => vo
             {sure ? "Delete for good" : "Delete"}
           </button>
         </div>
+        {t.speakers.length > 0 && (
+          <fieldset className="names">
+            <legend>Speakers. Type a name; give two the same name to join them.</legend>
+            {t.speakers.map((s, i) => (
+              <input
+                key={i} data-speaker={i % 6} defaultValue={s} aria-label={`Name of speaker ${i + 1}`} maxLength={60}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  if (!name) e.target.value = s;
+                  else if (name !== s) api.renameSpeaker(id, i, name).then(() => setT({ ...t, speakers: t.speakers.map((x, j) => (j === i ? name : x)) }), fail);
+                }}
+              />
+            ))}
+          </fieldset>
+        )}
         <Lines t={t} />
       </section>
     );
@@ -415,7 +467,7 @@ function History({ id, open, onError }: { id?: string; open: (id?: string) => vo
   );
 }
 
-function Languages(p: { status: Status; downloads: Record<string, number>; download: (f: string) => void; remove: (f: string) => void; use: (m: string, l: string) => void }) {
+function Languages(p: { status: Status; downloads: Record<string, number>; download: (f: string) => void; remove: (f: string) => void; use: (m: string, l: string) => void; forget: (l: Language) => void }) {
   const { settings, models } = p.status;
   const [find, setFind] = useState("");
   const q = find.toLowerCase();
@@ -423,6 +475,19 @@ function Languages(p: { status: Status; downloads: Record<string, number>; downl
   return (
     <section>
       <h1>Languages</h1>
+      {settings.languages.length > 0 && (
+        <div className="mine">
+          <p className="hint">Your languages. The switcher, the menu bar and the shortcut go through these.</p>
+          <ul>
+            {settings.languages.map((l) => (
+              <li key={l.model + l.lang}>
+                {langName(l.lang)}
+                {settings.languages.length > 1 && <button className="link" aria-label={`Take ${langName(l.lang)} off your languages`} onClick={() => p.forget(l)}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <input type="search" placeholder="Find a language" aria-label="Find a language" value={find} onChange={(e) => setFind(e.target.value)} />
       <ul className="models panel">
         {shown.map((m) => (
@@ -432,7 +497,7 @@ function Languages(p: { status: Status; downloads: Record<string, number>; downl
               {m.ready ? (
                 <div className="row">
                   {m.langs.map((l) => (
-                    <button key={l} aria-pressed={settings.model === m.file && settings.lang === l} onClick={() => p.use(m.file, l)}>{langName(l)}</button>
+                    <button key={l} aria-pressed={settings.languages.some((x) => x.model === m.file && x.lang === l)} onClick={() => p.use(m.file, l)}>{langName(l)}</button>
                   ))}
                 </div>
               ) : (

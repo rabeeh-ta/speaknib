@@ -1,21 +1,21 @@
 ---
 order: 2
-title: Talkpen vs Superwhisper: simple or adjustable?
-h1: Talkpen or Superwhisper?
-short: Talkpen or Superwhisper
-description: Superwhisper offers many models and AI modes. Talkpen has one job, no paid tier and no cloud. How they differ.
+title: Speaknib vs Superwhisper: simple or adjustable?
+h1: Speaknib or Superwhisper?
+short: Speaknib or Superwhisper
+description: Superwhisper offers many models and AI modes. Speaknib has one job, no paid tier and no cloud. How they differ.
 published: 2026-12-30
 updated: 2026-12-30
 ---
-Superwhisper is one of the most adjustable dictation apps: many models, local or cloud, with AI modes that rewrite your words for different situations. Talkpen is the opposite. It has one engine, no modes and no paid version.
+Superwhisper is one of the most adjustable dictation apps: many models, local or cloud, with AI modes that rewrite your words for different situations. Speaknib is the opposite. It has one engine, no modes and no paid version.
 
 **Choose Superwhisper** if you want AI formatting and like to tune your tools, or you need it on your phone.
 
-**Choose Talkpen** if you want dictation that is always local, with nothing to set up beyond a language.
+**Choose Speaknib** if you want dictation that is always local, with nothing to set up beyond a language.
 
 ## Side by side
 
-| | Talkpen | Superwhisper |
+| | Speaknib | Superwhisper |
 |---|---|---|
 | Price | Free | [Free plan, and paid Pro](https://superwhisper.com/) |
 | Where speech is processed | On your computer, always | [Cloud models by default; local models available](https://superwhisper.com/docs) |
@@ -29,9 +29,9 @@ Superwhisper is one of the most adjustable dictation apps: many models, local or
 
 ## Where Superwhisper is better
 
-The modes. You can have one that writes messages casually and another that writes them formally. It also lets you choose bigger models, which can be more accurate than Talkpen's small one, if your computer or your privacy rules allow it.
+The modes. You can have one that writes messages casually and another that writes them formally. It also lets you choose bigger models, which can be more accurate than Speaknib's small one, if your computer or your privacy rules allow it.
 
-## Where Talkpen is better
+## Where Speaknib is better
 
 It's small: about 30 to 40 MB for each language. It never uses the cloud, so you can't leave the wrong model selected by accident. File transcription and call recording aren't behind a payment.
 

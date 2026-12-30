@@ -1,37 +1,37 @@
 <div align="center">
   <img src="src/icon.svg" width="112" alt="" />
-  <h1>Talkpen</h1>
+  <h1>Speaknib</h1>
   <p><b>Talk instead of typing, in any app. Your voice never leaves your computer.</b></p>
   <p>
-    <a href="https://zameel7.github.io/talkpen/">Website</a> ·
-    <a href="https://github.com/zameel7/talkpen/releases">Download</a> ·
+    <a href="https://speaknib.com/">Website</a> ·
+    <a href="https://github.com/zameel7/speaknib/releases">Download</a> ·
     <a href="#use-it">Use it</a> ·
     <a href="#languages">Languages</a> ·
     <a href="#build-it">Build it</a>
   </p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/dictate-dark.png" />
-    <img src="docs/dictate-light.png" width="760" alt="Talkpen's Dictate page, showing the Control Shift Space shortcut" />
+    <img src="docs/dictate-light.png" width="760" alt="Speaknib's Dictate page, showing the Control Shift Space shortcut" />
   </picture>
 </div>
 
-Talkpen turns speech into text on your own machine: no account, no subscription, no cloud. Each speech model is a download of about 30 to 40 MB. After that it works offline.
+Speaknib turns speech into text on your own machine: no account, no subscription, no cloud. Each speech model is a download of about 30 to 40 MB. After that it works offline.
 
-> **Early version.** Talkpen is new, and the Windows and Linux builds have had little testing. Please [report what breaks](https://github.com/zameel7/talkpen/issues).
+> **Early version.** Speaknib is new, and the Windows and Linux builds have had little testing. Please [report what breaks](https://github.com/zameel7/speaknib/issues).
 
 ## Install
 
 **macOS** 14.6 or later, Apple silicon:
 
 ```sh
-brew install --cask zameel7/tap/talkpen
+brew install --cask zameel7/tap/speaknib
 ```
 
-Or take the `.dmg` from [Releases](https://github.com/zameel7/talkpen/releases). It is signed and notarized by Apple.
+Or take the `.dmg` from [Releases](https://github.com/zameel7/speaknib/releases). It is signed and notarized by Apple.
 
-**Windows:** run the `.exe` or `.msi` from [Releases](https://github.com/zameel7/talkpen/releases). It isn't signed yet, so SmartScreen will warn you: choose *More info*, then *Run anyway*.
+**Windows:** run the `.exe` or `.msi` from [Releases](https://github.com/zameel7/speaknib/releases). It isn't signed yet, so SmartScreen will warn you: choose *More info*, then *Run anyway*.
 
-**Linux:** install the `.deb`, or make the `.AppImage` executable and run it. Both are on [Releases](https://github.com/zameel7/talkpen/releases).
+**Linux:** install the `.deb`, or make the `.AppImage` executable and run it. Both are on [Releases](https://github.com/zameel7/speaknib/releases).
 
 ## Use it
 
@@ -40,26 +40,30 @@ Or take the `.dmg` from [Releases](https://github.com/zameel7/talkpen/releases).
 - **Hold** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>, talk, and let go.
 - **Tap** it to talk hands-free. Sentences are typed as you finish them. Tap again to stop, or press <kbd>Esc</kbd> to cancel.
 
-You can change the shortcut. macOS asks once for the microphone, and once for Accessibility, which is what lets Talkpen type into other apps.
+You can change the shortcut. macOS asks once for the microphone, and once for Accessibility, which is what lets Speaknib type into other apps.
 
 **Record.** Choose the microphone, the computer's sound, or a call. A call records both on separate tracks, so the transcript shows what you said and what the others said. It works with any calling app, because nothing joins the meeting. Tell people when you record them.
 
 **Transcribe a file.** Drop audio or video on the window.
 
+**Who said what.** After one extra download (27 MB), recordings, calls and files get a label for each speaker, and you can type their names. It can miss or mix up people who sound alike, say little, or talk over each other.
+
+**Switch language.** Pick your languages once, then change with a click, from the menu bar, or with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> in any app. Or let Speaknib detect which of them you're speaking.
+
 Copy any transcript, or save it as text, SRT or VTT subtitles.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/call-dark.png" />
-  <img src="docs/call-light.png" width="760" alt="A call transcript with lines marked You and Others" />
+  <img src="docs/call-light.png" width="760" alt="A call transcript with each line marked with who said it" />
 </picture>
 
 ## Privacy
 
-Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network request is the model download, from [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR).
+Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
 
 ## Languages
 
-More than 70, including English, Spanish, French, German, Portuguese, Russian, Arabic, Hindi, Urdu, Bengali, Tamil, Telugu, Malayalam, Chinese, Japanese and Korean. You choose one at a time. Accuracy varies by language: see the [benchmark](https://dkaraush.github.io/tinyasr/benchmark.html).
+More than 70, including English, Spanish, French, German, Portuguese, Russian, Arabic, Hindi, Urdu, Bengali, Tamil, Telugu, Malayalam, Chinese, Japanese and Korean. It listens for one at a time. Accuracy varies by language: see the [benchmark](https://dkaraush.github.io/tinyasr/benchmark.html).
 
 ## Known limits
 
@@ -101,7 +105,7 @@ cargo test -- --ignored     # also downloads a model
 
 ## Credits
 
-Talkpen is built on [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, [Silero VAD](https://github.com/snakers4/silero-vad) and [Tauri](https://tauri.app).
+Speaknib is built on [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, [Silero VAD](https://github.com/snakers4/silero-vad), [WeSpeaker](https://github.com/wenet-e2e/wespeaker) and [Tauri](https://tauri.app).
 
 ## License
 

@@ -1,21 +1,21 @@
 ---
 order: 6
-title: Talkpen vs Otter.ai for meeting notes
-h1: Talkpen or Otter?
-short: Talkpen or Otter
-description: Otter is a meeting service for teams. Talkpen transcribes calls privately on your own computer. Which fits your meetings?
+title: Speaknib vs Otter.ai for meeting notes
+h1: Speaknib or Otter?
+short: Speaknib or Otter
+description: Otter is a meeting service for teams. Speaknib transcribes calls privately on your own computer. Which fits your meetings?
 published: 2026-12-30
 updated: 2026-12-30
 ---
-These two overlap in one place: turning a meeting into text. Otter is an online service built around that, with sharing, search and notes for a team. Talkpen is an app on your computer that writes down what it hears and leaves the rest to you.
+These two overlap in one place: turning a meeting into text. Otter is an online service built around that, with sharing, search and notes for a team. Speaknib is an app on your computer that writes down what it hears and leaves the rest to you.
 
 **Choose Otter** if a team needs shared, searchable notes made automatically.
 
-**Choose Talkpen** if the meeting is confidential, you don't want a bot in the call, or you only need the words.
+**Choose Speaknib** if the meeting is confidential, you don't want a bot in the call, or you only need the words.
 
 ## Side by side
 
-| | Talkpen | Otter |
+| | Speaknib | Otter |
 |---|---|---|
 | Price | Free | [Free Basic plan; Pro $16.99 a month, or $8.33 a month paid yearly](https://otter.ai/pricing) |
 | Limits | None | [Basic: 300 minutes a month, 30 minutes per conversation](https://otter.ai/pricing) |
@@ -30,9 +30,9 @@ Otter was running a promotion with lower prices when we looked, so check the cur
 
 ## Where Otter is better
 
-It does what happens after the meeting: notes, sharing, and a place where the whole team can look things up. It can also attend a meeting when you can't. Talkpen has to be running on a computer that is in the call.
+It does what happens after the meeting: notes, sharing, and a place where the whole team can look things up. It can also attend a meeting when you can't. Speaknib has to be running on a computer that is in the call.
 
-## Where Talkpen is better
+## Where Speaknib is better
 
 Nothing is uploaded, nothing joins the call, and there are no minutes to count. It covers more languages, and it isn't only for meetings: the same app types your emails.
 

@@ -3,24 +3,29 @@ mod dictation;
 pub mod files;
 mod history;
 mod inject;
+pub mod language;
 pub mod live;
 pub mod models;
 mod record;
+pub mod speakers;
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use audio::Source;
+use language::{Choice, Language};
 use history::{History, Summary, Transcript};
 use models::Store;
+use speakers::Listener;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -28,13 +33,19 @@ struct Settings {
     model: String,
     lang: String,
     shortcut: String,
+    /// Goes to the next of the user's languages.
+    language_shortcut: String,
+    /// The languages the user has chosen, in that order.
+    languages: Vec<Language>,
+    /// Listen for whichever of them is spoken.
+    auto: bool,
     /// The welcome steps are done.
     onboarded: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), onboarded: false }
+        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false }
     }
 }
 
@@ -56,13 +67,30 @@ impl App {
     fn next_id(&self) -> u64 {
         self.ids.fetch_add(1, Ordering::Relaxed)
     }
+    /// What to listen for: the chosen language first, and when detecting, the user's others that are downloaded.
+    fn languages(&self) -> Vec<Language> {
+        let s = self.settings.lock().unwrap();
+        let mut all = vec![Language { model: s.model.clone(), lang: s.lang.clone() }];
+        if s.auto {
+            all.extend(s.languages.iter().filter(|l| self.store.has(&l.model) && **l != all[0]).cloned().collect::<Vec<_>>());
+        }
+        all
+    }
+
+    fn pick<'a>(&'a self, among: &'a [Language]) -> impl live::Pick + 'a {
+        move |audio: &[f32], last: bool| {
+            let Some(i) = language::detect(audio, last, among) else { return Ok(None) };
+            Ok(Some(Choice { models: self.store.live(&among[i].model)?, lang: among[i].lang.clone() }))
+        }
+    }
+
     fn save_settings(&self, s: &Settings) -> Result<(), String> {
         models::write_atomic(&self.dir.join("settings.json"), &serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?)
     }
 }
 
 #[derive(Serialize)]
-struct Language {
+struct Model {
     #[serde(flatten)]
     entry: models::Entry,
     ready: bool,
@@ -74,7 +102,11 @@ struct Status {
     platform: &'static str,
     can_type: bool,
     shortcut_ok: bool,
-    models: Vec<Language>,
+    language_shortcut_ok: bool,
+    /// Whether speakers can be told apart, and the size of the download for it.
+    voices: bool,
+    voices_size: u64,
+    models: Vec<Model>,
 }
 
 #[tauri::command]
@@ -84,37 +116,146 @@ fn status(app: AppHandle, state: State<App>) -> Status {
         platform: std::env::consts::OS,
         can_type: inject::allowed(),
         shortcut_ok: app.global_shortcut().is_registered(settings.shortcut.as_str()),
+        language_shortcut_ok: app.global_shortcut().is_registered(settings.language_shortcut.as_str()),
+        voices: state.store.has(models::VOICES),
+        voices_size: models::VOICES_SIZE,
         settings,
-        models: models::catalog().iter().map(|e| Language { entry: e.clone(), ready: state.store.has(&e.file) }).collect(),
+        models: models::catalog().iter().map(|e| Model { entry: e.clone(), ready: state.store.has(&e.file) }).collect(),
     }
 }
 
 #[tauri::command]
-fn set_language(state: State<App>, model: String, lang: String) -> Result<(), String> {
+fn set_language(app: AppHandle, state: State<App>, model: String, lang: String) -> Result<(), String> {
     if !models::catalog().iter().any(|e| e.file == model && e.langs.contains(&lang)) {
         return Err("Unknown language".into());
     }
-    let mut s = state.settings.lock().unwrap();
-    (s.model, s.lang) = (model, lang);
-    state.save_settings(&s)
+    choose(&app, &state, Some(Language { model, lang }))
+}
+
+/// Switches to a language, or to detecting (None), and tells the window and the menu.
+fn choose(app: &AppHandle, state: &App, to: Option<Language>) -> Result<(), String> {
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.auto = to.is_none();
+        if let Some(l) = to {
+            if !s.languages.contains(&l) {
+                s.languages.push(l.clone());
+            }
+            (s.model, s.lang) = (l.model, l.lang);
+        }
+        state.save_settings(&s)?;
+    }
+    changed(app);
+    Ok(())
+}
+
+fn changed(app: &AppHandle) {
+    let _ = app.emit("settings", ());
+    if let Err(e) = menu(app).and_then(|m| app.tray_by_id("tray").map_or(Ok(()), |t| t.set_menu(Some(m)))) {
+        eprintln!("menu: {e}");
+    }
+}
+
+#[tauri::command]
+fn detect_language(app: AppHandle, state: State<App>) -> Result<(), String> {
+    choose(&app, &state, None)
+}
+
+#[tauri::command]
+fn forget_language(app: AppHandle, state: State<App>, model: String, lang: String) -> Result<(), String> {
+    {
+        let mut s = state.settings.lock().unwrap();
+        let gone = Language { model, lang };
+        s.languages.retain(|l| *l != gone);
+        s.auto &= s.languages.len() > 1;
+        state.save_settings(&s)?;
+    }
+    changed(&app);
+    Ok(())
+}
+
+/// The user's languages that are downloaded.
+fn mine(state: &App) -> Vec<Language> {
+    state.settings.lock().unwrap().languages.iter().filter(|l| state.store.has(&l.model)).cloned().collect()
+}
+
+/// The next language, and after the last one, detecting.
+fn next_language(app: &AppHandle) {
+    let state = app.state::<App>();
+    let all = mine(&state);
+    let (now, auto) = {
+        let s = state.settings.lock().unwrap();
+        (Language { model: s.model.clone(), lang: s.lang.clone() }, s.auto)
+    };
+    let to = if all.len() < 2 {
+        all.first().cloned().or(Some(now))
+    } else if auto {
+        Some(all[0].clone())
+    } else {
+        all.iter().position(|l| *l == now).map_or(Some(all[0].clone()), |i| all.get(i + 1).cloned())
+    };
+    let name = to.as_ref().map_or("auto".to_string(), |l| l.lang.clone());
+    if choose(app, &state, to).is_ok() {
+        dictation::announce(app, &name);
+    }
+}
+
+fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let state = app.state::<App>();
+    let all = mine(&state);
+    let s = state.settings.lock().unwrap().clone();
+    let languages = Submenu::with_id(app, "languages", "Language", true)?;
+    for (i, l) in all.iter().enumerate() {
+        let on = !s.auto && l.model == s.model && l.lang == s.lang;
+        languages.append(&CheckMenuItem::with_id(app, format!("language:{i}"), language::name(&l.lang), true, on, None::<&str>)?)?;
+    }
+    if all.len() > 1 {
+        languages.append(&PredefinedMenuItem::separator(app)?)?;
+        languages.append(&CheckMenuItem::with_id(app, "detect", "Detect Automatically", true, s.auto, None::<&str>)?)?;
+    }
+    let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "dictate", "Start or Stop Dictation", true, None::<&str>)?])?;
+    if !all.is_empty() {
+        menu.append(&languages)?;
+    }
+    menu.append(&MenuItem::with_id(app, "open", "Open Speaknib", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
+    Ok(menu)
+}
+
+/// Each shortcut has its own handler: a common one would also get the Escape of a dictation.
+fn register(app: &AppHandle, language: bool, shortcut: &str) -> Result<(), String> {
+    app.global_shortcut()
+        .on_shortcut(shortcut, move |app, _, e| match (language, e.state) {
+            (false, ShortcutState::Pressed) => dictation::pressed(app),
+            (false, ShortcutState::Released) => dictation::released(app),
+            (true, ShortcutState::Pressed) => next_language(app),
+            (true, ShortcutState::Released) => {}
+        })
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
-fn set_shortcut(app: AppHandle, state: State<App>, shortcut: String) -> Result<(), String> {
-    let old = state.settings.lock().unwrap().shortcut.clone();
+fn set_shortcut(app: AppHandle, state: State<App>, language: bool, shortcut: String) -> Result<(), String> {
+    let (old, other) = {
+        let s = state.settings.lock().unwrap();
+        if language { (s.language_shortcut.clone(), s.shortcut.clone()) } else { (s.shortcut.clone(), s.language_shortcut.clone()) }
+    };
+    if shortcut == other {
+        return Err("That shortcut already does something else here.".into());
+    }
     let keys = app.global_shortcut();
     let had = keys.is_registered(old.as_str());
     if had {
         keys.unregister(old.as_str()).map_err(|e| e.to_string())?;
     }
-    if let Err(e) = keys.register(shortcut.as_str()) {
+    if let Err(e) = register(&app, language, &shortcut) {
         if had {
-            let _ = keys.register(old.as_str());
+            let _ = register(&app, language, &old);
         }
         return Err(format!("Can't use that shortcut: {e}"));
     }
     let mut s = state.settings.lock().unwrap();
-    s.shortcut = shortcut;
+    *if language { &mut s.language_shortcut } else { &mut s.shortcut } = shortcut;
     state.save_settings(&s)
 }
 
@@ -194,12 +335,28 @@ fn download_model(app: AppHandle, state: State<App>, file: String) -> Result<(),
             last = done;
             let _ = app.emit("download", Download { file: file.clone(), done, total });
         }
-    })
+    })?;
+    // the language in use counts as chosen once it is here, and so does a model's only one
+    {
+        let mut s = state.settings.lock().unwrap();
+        let only = models::catalog().iter().find(|e| e.file == file && e.langs.len() == 1).map(|e| e.langs[0].clone());
+        let lang = if s.model == file { Some(s.lang.clone()) } else { only };
+        if let Some(l) = lang.map(|lang| Language { model: file, lang })
+            && !s.languages.contains(&l)
+        {
+            s.languages.push(l);
+            state.save_settings(&s)?;
+        }
+    }
+    changed(&app);
+    Ok(())
 }
 
 #[tauri::command(async)]
-fn remove_model(state: State<App>, file: String) -> Result<(), String> {
-    state.store.remove(&file)
+fn remove_model(app: AppHandle, state: State<App>, file: String) -> Result<(), String> {
+    state.store.remove(&file)?;
+    changed(&app);
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -230,10 +387,16 @@ fn transcribe_file(app: AppHandle, state: State<App>, path: PathBuf) -> Result<O
         *job = Some(cancel.clone());
     }
     let run = || {
-        let s = state.settings.lock().unwrap().clone();
-        let models = state.store.for_files(&s.model)?;
-        let mut all = Vec::new();
-        let done = files::transcribe(&path, &models, &s.lang, &cancel, |words, position| {
+        let among = state.languages();
+        let (mut all, mut lang) = (Vec::new(), among[0].lang.clone());
+        let pick = |audio: &[f32], last: bool| {
+            let Some(i) = language::detect(audio, last, &among) else { return Ok(None) };
+            lang = among[i].lang.clone();
+            Ok(Some(Choice { models: Arc::new(state.store.for_files(&among[i].model)?), lang: lang.clone() }))
+        };
+        let listener = RefCell::new(state.store.voices()?.map(Listener::new));
+        let done = files::transcribe(&path, pick, &cancel, |pcm| listener.borrow_mut().iter_mut().for_each(|l| l.hear(pcm)), |words, position| {
+            listener.borrow_mut().iter_mut().for_each(|l| l.said(&words));
             all.extend(words.iter().cloned());
             let _ = app.emit("file", Piece { words, position });
         })?;
@@ -244,7 +407,8 @@ fn transcribe_file(app: AppHandle, state: State<App>, path: PathBuf) -> Result<O
             return Err("No speech found in this file.".into());
         }
         let title = path.file_name().map_or("File".into(), |n| n.to_string_lossy().into_owned());
-        let t = Transcript::new(title, history::now(), s.lang, all, Vec::new());
+        let speakers = listener.into_inner().map_or(0, |l| l.mark(&mut all));
+        let t = Transcript::new(title, history::now(), lang, all, Vec::new(), if speakers > 1 { speakers } else { 0 });
         state.history.save(&t)?;
         Ok(Some(t.id))
     };
@@ -275,6 +439,11 @@ fn delete_transcript(state: State<App>, id: String) -> Result<(), String> {
     state.history.delete(&id)
 }
 
+#[tauri::command(async)]
+fn rename_speaker(state: State<App>, id: String, speaker: usize, name: String) -> Result<(), String> {
+    state.history.rename_speaker(&id, speaker, &name)
+}
+
 #[tauri::command]
 fn copy_text(text: String) -> Result<(), String> {
     inject::copy(&text)
@@ -300,20 +469,19 @@ fn show_main(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _, e| match e.state {
-                    ShortcutState::Pressed => dictation::pressed(app),
-                    ShortcutState::Released => dictation::released(app),
-                })
-                .build(),
-        )
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
-            let settings: Settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            let mut settings: Settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            // from before there was a list
+            if settings.languages.is_empty() && dir.join("models").join(&settings.model).is_file() {
+                settings.languages.push(Language { model: settings.model.clone(), lang: settings.lang.clone() });
+            }
             // taken by another app: the window says so and offers to change it
-            if let Err(e) = app.global_shortcut().register(settings.shortcut.as_str()) {
-                eprintln!("shortcut: {e}");
+            for (language, keys) in [(false, &settings.shortcut), (true, &settings.language_shortcut)] {
+                if let Err(e) = register(app.handle(), language, keys) {
+                    eprintln!("shortcut: {e}");
+                }
             }
             app.manage(App {
                 store: Store::new(dir.join("models")),
@@ -332,23 +500,21 @@ pub fn run() {
                 let _ = w.set_ignore_cursor_events(true);
             }
 
-            let menu = Menu::with_items(
-                app,
-                &[
-                    &MenuItem::with_id(app, "dictate", "Start or Stop Dictation", true, None::<&str>)?,
-                    &MenuItem::with_id(app, "open", "Open Talkpen", true, None::<&str>)?,
-                    &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
-                ],
-            )?;
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id("tray")
                 .icon_templated(tauri::include_image!("icons/tray.png"))
-                .tooltip("Talkpen")
-                .menu(&menu)
+                .tooltip("Speaknib")
+                .menu(&menu(app.handle())?)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "dictate" => dictation::toggle(app),
                     "open" => show_main(app),
                     "quit" => app.exit(0),
-                    _ => {}
+                    "detect" => drop(choose(app, &app.state::<App>(), None)),
+                    id => {
+                        let state = app.state::<App>();
+                        if let Some(l) = id.strip_prefix("language:").and_then(|i| mine(&state).get(i.parse::<usize>().ok()?).cloned()) {
+                            let _ = choose(app, &state, Some(l));
+                        }
+                    }
                 })
                 .build(app)?;
             Ok(())
@@ -365,7 +531,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
-            delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings
+            delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings,
+            detect_language, forget_language, rename_speaker
         ])
         .build(tauri::generate_context!())
         .expect("could not start")

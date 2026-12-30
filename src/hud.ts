@@ -1,12 +1,13 @@
 import { listen } from "@tauri-apps/api/event";
+import names from "../src-tauri/names.json";
 
 type Hud =
   | { type: "listening" | "handsfree" | "finishing" | "typed" | "cancelled" }
   | { type: "level"; value: number }
-  | { type: "text" | "note"; value: string };
+  | { type: "text" | "note" | "language" | "switched"; value: string };
 
 const el = (id: string) => document.getElementById(id)!;
-const hud = el("hud"), label = el("label"), eye = el("eye"), text = el("text").firstElementChild!;
+const hud = el("hud"), label = el("label"), language = el("language"), eye = el("eye"), text = el("text").firstElementChild!;
 const canvas = el("wave") as HTMLCanvasElement, ctx = canvas.getContext("2d")!;
 
 const BARS = 22;
@@ -41,9 +42,11 @@ function draw(now: number) {
 }
 
 const time = (now: number) => {
-  const s = Math.floor((now - since) / 1000);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+
+const named = (code: string) => (names as Record<string, string>)[code] ?? code;
 
 function run(on: boolean) {
   cancelAnimationFrame(frame);
@@ -66,6 +69,14 @@ listen<Hud>("hud", ({ payload: h }) => {
     case "listening":
     case "handsfree":
       begin(h.type);
+      break;
+    case "language":
+      language.textContent = h.value === "auto" ? "Detecting" : named(h.value);
+      break;
+    case "switched":
+      set("switched");
+      label.textContent = h.value === "auto" ? "Detect language" : named(h.value);
+      run(false);
       break;
     case "level":
       // speech sits around 0.05 to 0.3 of full scale: the root spreads that over the height

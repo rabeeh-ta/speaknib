@@ -9,10 +9,10 @@ updated: 2026-12-30
 ---
 Most transcription websites work the same way: you upload the recording, they process it, and you pay by the minute. For an interview with a source, a medical appointment or a company meeting, the upload is the problem. You can do the same job on an ordinary laptop.
 
-## Transcribe a file with Talkpen
+## Transcribe a file with Speaknib
 
-1. [Install Talkpen](/#download) and download the language spoken in the recording.
-2. Set that language at the bottom left. Talkpen uses one language at a time and doesn't guess.
+1. [Install Speaknib](/#download) and download the language spoken in the recording.
+2. Set that language at the bottom left. If you use several, "Detect for me" picks one of them from the start of the recording.
 3. Drag the file onto the window.
 4. When it finishes, open the transcript to copy it or save it as text, SRT or VTT.
 
@@ -20,7 +20,7 @@ It reads MP3, M4A, WAV, FLAC, OGG and the sound from most MP4, MOV and MKV video
 
 ## WhatsApp and Telegram voice notes
 
-Those are Opus files, which Talkpen can read only if [ffmpeg](https://ffmpeg.org) is on your computer. On a Mac, `brew install ffmpeg` adds it. Then drop the voice note on the window as usual.
+Those are Opus files, which Speaknib can read only if [ffmpeg](https://ffmpeg.org) is on your computer. On a Mac, `brew install ffmpeg` adds it. Then drop the voice note on the window as usual.
 
 ## How long does it take?
 
@@ -30,7 +30,7 @@ Much less than the length of the recording. The engine's authors measured [about
 
 A clear recording of one person in a quiet room comes out well, with punctuation and paragraphs. These make it worse:
 
-- **Several people talking at once.** The words get mixed together. Talkpen doesn't label speakers in a file.
+- **Several people talking at once.** The words get mixed together. Speaker labels go wrong there too.
 - **A microphone across the room.** Echo blurs the words.
 - **Names and jargon.** The model writes the nearest word it knows.
 - **Switching languages mid-sentence.** It listens for one.

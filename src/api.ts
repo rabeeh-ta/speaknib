@@ -1,17 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
+import names from "../src-tauri/names.json";
 
-export type Word = { text: string; start: number; end: number; join: boolean };
+export type Word = { text: string; start: number; end: number; join: boolean; speaker?: number };
 export type Source = "mic" | "system";
 export type Model = { file: string; name: string; langs: string[]; size: number; ready: boolean };
+export type Language = { model: string; lang: string };
 export type Status = {
-  settings: { model: string; lang: string; shortcut: string; onboarded: boolean };
+  settings: Language & { shortcut: string; language_shortcut: string; languages: Language[]; auto: boolean; onboarded: boolean };
   /** "macos", "windows" or "linux" */
   platform: string;
   can_type: boolean;
   shortcut_ok: boolean;
+  language_shortcut_ok: boolean;
+  /** Speakers can be told apart. */
+  voices: boolean;
+  voices_size: number;
   models: Model[];
 };
-export type Transcript = { id: string; title: string; created: number; lang: string; words: Word[]; system: Word[] };
+export type Transcript = { id: string; title: string; created: number; lang: string; words: Word[]; system: Word[]; speakers: string[] };
 export type Summary = { id: string; title: string; created: number; preview: string };
 export type RecordMsg =
   | { type: "commit" | "partial"; source: Source; words: Word[] }
@@ -19,10 +25,16 @@ export type RecordMsg =
   | { type: "error"; source: Source; message: string }
   | { type: "done"; id: string | null };
 
+/** The download that tells speakers apart. */
+export const VOICES = "voices.onnx";
+
 export const api = {
   status: () => invoke<Status>("status"),
   setLanguage: (model: string, lang: string) => invoke("set_language", { model, lang }),
-  setShortcut: (shortcut: string) => invoke("set_shortcut", { shortcut }),
+  detectLanguage: () => invoke("detect_language"),
+  forgetLanguage: (model: string, lang: string) => invoke("forget_language", { model, lang }),
+  setShortcut: (language: boolean, shortcut: string) => invoke("set_shortcut", { language, shortcut }),
+  renameSpeaker: (id: string, speaker: number, name: string) => invoke("rename_speaker", { id, speaker, name }),
   finishOnboarding: () => invoke("finish_onboarding"),
   startMicCheck: () => invoke("start_mic_check"),
   stopMicCheck: () => invoke("stop_mic_check"),
@@ -41,17 +53,5 @@ export const api = {
   export: (name: string, text: string) => invoke<boolean>("export", { name, text }),
 };
 
-const names = new Intl.DisplayNames(["en"], { type: "language" });
-/** "en" -> "English". The models' own codes ("no-Bokmål", "sr_latn") are not all valid tags: those keep their suffix. */
-export function langName(code: string): string {
-  try {
-    return names.of(code.replace("_", "-")) ?? code;
-  } catch {
-    const [base, ...rest] = code.split(/[-_]/);
-    try {
-      return `${names.of(base)} (${rest.join(" ")})`;
-    } catch {
-      return code;
-    }
-  }
-}
+/** "en" -> "English". */
+export const langName = (code: string): string => (names as Record<string, string>)[code] ?? code;

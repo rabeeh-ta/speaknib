@@ -1,5 +1,6 @@
 //! Transcribing a recording.
 
+use std::cell::OnceCell;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -12,21 +13,44 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use tinyasr::{DEFAULT_BEAM, Models, Transcription};
+use tinyasr::{DEFAULT_BEAM, Transcription};
 
 use crate::audio::{RATE, Resampler, downmix};
-use crate::live::Word;
+use crate::language::Choice;
+use crate::live::{Pick, Word};
 
-/// `on(new words, seconds transcribed)`. Returns whether it ran to the end (false: cancelled).
-pub fn transcribe(path: &Path, models: &Models, lang: &str, cancel: &AtomicBool, mut on: impl FnMut(Vec<Word>, f32)) -> Result<bool, String> {
-    let mut t = Transcription::new(models, lang, DEFAULT_BEAM)?;
+/// `hear` gets the audio, 16 kHz mono, before the words in it come; `on(new words, seconds transcribed)`. Returns whether it ran to the end (false: cancelled).
+pub fn transcribe(path: &Path, mut pick: impl Pick, cancel: &AtomicBool, mut hear: impl FnMut(&[f32]), mut on: impl FnMut(Vec<Word>, f32)) -> Result<bool, String> {
+    let choice = OnceCell::new();
+    let mut open = |audio: &[f32], last: bool| -> Result<Option<Transcription>, String> {
+        let Some(c) = pick(audio, last)? else { return Ok(None) };
+        let c: &Choice = choice.get_or_init(|| c);
+        Transcription::new(&c.models, &c.lang, DEFAULT_BEAM).map(Some)
+    };
+    let mut job = open(&[], false)?;
+    // audio that waits for the language to be known
+    let mut waiting: Vec<f32> = Vec::new();
+    let mut failed = None;
     let mut heard = false;
     let mut sink = |pcm: &[f32]| {
         heard |= !pcm.is_empty();
-        t.push(pcm);
+        hear(pcm);
+        if job.is_none() {
+            waiting.extend_from_slice(pcm);
+            // half a minute says more than the first word
+            if waiting.len() < 30 * RATE as usize {
+                return !cancel.load(Ordering::Relaxed);
+            }
+            match open(&waiting, true) {
+                Ok(t) => job = t,
+                Err(e) => failed = Some(e),
+            }
+        }
+        let Some(t) = &mut job else { return false };
+        if waiting.is_empty() { t.push(pcm) } else { t.push(&std::mem::take(&mut waiting)) }
         while !cancel.load(Ordering::Relaxed) {
             let Some(words) = t.next() else { break };
-            on(words.into_iter().map(Word::from).collect(), t.position());
+            on(words.into_iter().map(Word::from).collect(), (*t).position());
         }
         !cancel.load(Ordering::Relaxed)
     };
@@ -35,12 +59,20 @@ pub fn transcribe(path: &Path, models: &Models, lang: &str, cancel: &AtomicBool,
         Err(Unsupported(why)) => decode_ffmpeg(path, &why, &mut sink)?,
         Ok(done) => done,
     };
+    if let Some(e) = failed {
+        return Err(e);
+    }
     if !done {
         return Ok(false);
     }
     if !heard {
         return Err("No audio found in this file.".into());
     }
+    if job.is_none() {
+        job = open(&waiting, true)?;
+        job.iter_mut().for_each(|t| t.push(&waiting));
+    }
+    let Some(mut t) = job else { return Ok(false) };
     t.finish();
     while let Some(words) = t.next() {
         on(words.into_iter().map(Word::from).collect(), t.position());

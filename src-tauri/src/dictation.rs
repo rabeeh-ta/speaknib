@@ -2,7 +2,7 @@
 //!
 //! Hold it to talk until release, or tap it to start and tap again to stop. Escape throws the words away.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -31,6 +31,8 @@ pub struct Dictation {
     active: Mutex<Option<Active>>,
     /// Sessions type one after another: a new one waits for the last words of the one before.
     typing: Mutex<()>,
+    /// The latest announcement.
+    announced: AtomicU64,
 }
 
 #[derive(Clone, Serialize)]
@@ -39,10 +41,13 @@ enum Hud {
     Listening,
     /// Tapped: the key is up and it still listens.
     Handsfree,
+    /// What it listens for: a language code, or "auto".
+    Language { value: String },
     Level { value: f32 },
     Text { value: String },
     Finishing,
     Typed,
+    Switched { value: String },
     Cancelled,
     Note { value: String },
 }
@@ -82,6 +87,33 @@ pub fn released(app: &AppHandle) {
     }
 }
 
+/// Shows the language just switched to, unless someone is dictating.
+pub fn announce(app: &AppHandle, language: &str) {
+    let state = app.state::<App>();
+    if state.dictation.active.lock().unwrap().is_some() {
+        return;
+    }
+    show(app);
+    hud(app, Hud::Switched { value: language.into() });
+    let shown = state.next_id();
+    state.dictation.announced.store(shown, Ordering::Relaxed);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1300));
+        let d = &app.state::<App>().dictation;
+        // a later switch or a dictation has the window now
+        if d.announced.load(Ordering::Relaxed) == shown && d.active.lock().unwrap().is_none() {
+            hide(&app);
+        }
+    });
+}
+
+fn hide(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("hud") {
+        let _ = w.hide();
+    }
+}
+
 /// From the menu bar: a tap.
 pub fn toggle(app: &AppHandle) {
     pressed(app);
@@ -108,7 +140,8 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let state = app.state::<App>();
     show(app);
     hud(app, if held.load(Ordering::Relaxed) { Hud::Listening } else { Hud::Handsfree });
-    let s = state.settings.lock().unwrap().clone();
+    let languages = state.languages();
+    hud(app, Hud::Language { value: if languages.len() > 1 { "auto".into() } else { languages[0].lang.clone() } });
 
     let mut out = Output { typist: None, waiting: String::new(), all: String::new(), failed: None };
     if inject::allowed() {
@@ -118,7 +151,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
         }
     } else {
         let _ = app.run_on_main_thread(inject::ask);
-        out.failed = Some("allow Talkpen in Privacy & Security > Accessibility to type".into());
+        out.failed = Some("allow Speaknib in Privacy & Security > Accessibility to type".into());
     }
 
     // only while listening: Escape belongs to the other apps
@@ -130,7 +163,9 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     });
 
     let turn = state.dictation.typing.lock().unwrap();
-    let result = live::run(Source::Mic, || state.store.live(&s.model), &s.lang, stop, |u| match u {
+    let result = live::run(Source::Mic, state.pick(&languages), stop, |u| match u {
+        Update::Heard(_) => {}
+        Update::Language(l) => hud(app, Hud::Language { value: l.into() }),
         Update::Level(value) => hud(app, Hud::Level { value }),
         _ if cancel.load(Ordering::Relaxed) => {}
         Update::Partial(w) => hud(app, Hud::Text { value: recent(&out.all, &text(&w)) }),
@@ -182,10 +217,8 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
         std::thread::sleep(Duration::from_millis(800));
     }
     // a newer session may be using the window
-    if state.dictation.active.lock().unwrap().is_none()
-        && let Some(w) = app.get_webview_window("hud")
-    {
-        let _ = w.hide();
+    if state.dictation.active.lock().unwrap().is_none() {
+        hide(app);
     }
 }
 

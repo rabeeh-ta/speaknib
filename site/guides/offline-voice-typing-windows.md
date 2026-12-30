@@ -15,19 +15,19 @@ Microsoft says voice typing [uses online speech recognition, powered by Azure Sp
 
 ## How to dictate offline
 
-Talkpen runs the speech model on your PC.
+Speaknib runs the speech model on your PC.
 
 1. [Download the installer](/#download) and run it. The app isn't signed yet, so Windows shows a SmartScreen warning. Choose **More info**, then **Run anyway**.
-2. Open Talkpen and download your language.
+2. Open Speaknib and download your language.
 3. Click in any text field, hold **Ctrl+Shift+Space**, talk, and let go.
 
 After the language is downloaded you can turn off Wi-Fi and it works the same.
 
-The Windows version is new and hasn't been tested on many machines. If something goes wrong, please [tell us](https://github.com/zameel7/talkpen/issues).
+The Windows version is new and hasn't been tested on many machines. If something goes wrong, please [tell us](https://github.com/zameel7/speaknib/issues).
 
 ## Which should you use?
 
-| | Win+H | Talkpen |
+| | Win+H | Speaknib |
 |---|---|---|
 | Install | Nothing to install | One installer |
 | Works offline | No | Yes |

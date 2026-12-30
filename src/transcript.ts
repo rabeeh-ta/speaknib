@@ -1,6 +1,7 @@
 import type { Transcript, Word } from "./api";
 
-export type Line = { who: "You" | "Others" | null; start: number; end: number; text: string };
+/** `speaker`: whose voice it was, when voices were told apart. */
+export type Line = { who: string | null; speaker?: number; start: number; end: number; text: string };
 
 export function join(words: Word[]): string {
   let s = "";
@@ -8,13 +9,14 @@ export function join(words: Word[]): string {
   return s;
 }
 
-/** Words into lines: a line ends at a paragraph break, after a pause, or at a sentence end once it is long enough. */
-export function lines(words: Word[], who: Line["who"], maxSeconds: number, pause = 1.2): Line[] {
+/** Words into lines: a line ends when someone else speaks, at a paragraph break, after a pause, or at a sentence end once it is long enough. */
+export function lines(words: Word[], who: Line["who"], maxSeconds: number, speakers: string[] = [], pause = 1.2): Line[] {
   const out: Line[] = [];
   let run: Word[] = [];
   const flush = () => {
     const text = join(run).trim();
-    if (text) out.push({ who, start: run[0].start, end: run[run.length - 1].end, text });
+    const speaker = run[0]?.speaker;
+    if (text) out.push({ who: speaker === undefined ? who : (speakers[speaker] ?? who), speaker, start: run[0].start, end: run[run.length - 1].end, text });
     run = [];
   };
   for (const w of words) {
@@ -26,7 +28,7 @@ export function lines(words: Word[], who: Line["who"], maxSeconds: number, pause
     if (last) {
       const length = last.end - run[0].start;
       const sentence = /[.?!。？！।؟]["'”’)]*$/.test(last.text);
-      if (w.start - last.end > pause || w.end - run[0].start > maxSeconds || (sentence && length > maxSeconds / 2)) flush();
+      if (w.speaker !== last.speaker || w.start - last.end > pause || w.end - run[0].start > maxSeconds || (sentence && length > maxSeconds / 2)) flush();
     }
     run.push(w);
   }
@@ -36,7 +38,7 @@ export function lines(words: Word[], who: Line["who"], maxSeconds: number, pause
 
 export function transcriptLines(t: Transcript, maxSeconds = 30): Line[] {
   const both = t.words.length > 0 && t.system.length > 0;
-  return [...lines(t.words, both ? "You" : null, maxSeconds), ...lines(t.system, both ? "Others" : null, maxSeconds)].sort(
+  return [...lines(t.words, both ? "You" : null, maxSeconds, t.speakers), ...lines(t.system, both ? "Others" : null, maxSeconds, t.speakers)].sort(
     (a, b) => a.start - b.start,
   );
 }

@@ -1,21 +1,21 @@
 ---
 order: 4
-title: Talkpen vs Apple Dictation on the Mac
-h1: Talkpen or Apple's own dictation?
-short: Talkpen or Apple Dictation
-description: Apple Dictation is already on your Mac and may be all you need. When it is, when it isn't, and what Talkpen adds.
+title: Speaknib vs Apple Dictation on the Mac
+h1: Speaknib or Apple's own dictation?
+short: Speaknib or Apple Dictation
+description: Apple Dictation is already on your Mac and may be all you need. When it is, when it isn't, and what Speaknib adds.
 published: 2026-12-30
 updated: 2026-12-30
 ---
-Your Mac can already take dictation. Before you install anything, including Talkpen, try it: turn on Dictation in **System Settings, Keyboard**.
+Your Mac can already take dictation. Before you install anything, including Speaknib, try it: turn on Dictation in **System Settings, Keyboard**.
 
 **Stay with Apple Dictation** if you dictate now and then in English or another major European language and you're happy with the result.
 
-**Try Talkpen** if you want to be sure of privacy in every language, write in a language Apple handles poorly, or also need to transcribe calls and files.
+**Try Speaknib** if you want to be sure of privacy in every language, write in a language Apple handles poorly, or also need to transcribe calls and files.
 
 ## Side by side
 
-| | Talkpen | Apple Dictation |
+| | Speaknib | Apple Dictation |
 |---|---|---|
 | Price | Free | Comes with macOS |
 | Install | Yes, about 10 MB plus a language | Nothing |
@@ -28,9 +28,9 @@ Your Mac can already take dictation. Before you install anything, including Talk
 
 ## Accuracy
 
-The makers of Talkpen's engine tested Apple's dictation and Apple's newer Speech framework on the same recordings. In errors per 100 words, on sentences read aloud:
+The makers of Speaknib's engine tested Apple's dictation and Apple's newer Speech framework on the same recordings. In errors per 100 words, on sentences read aloud:
 
-| | Talkpen's engine | Apple Speech | Apple Dictation |
+| | Speaknib's engine | Apple Speech | Apple Dictation |
 |---|---|---|---|
 | English | 7.8 | **7.4** | 12.1 |
 | Spanish | 5.7 | **4.9** | 7.6 |

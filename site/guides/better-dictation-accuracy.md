@@ -11,7 +11,7 @@ If dictation keeps getting your words wrong, the cause is usually the sound it r
 
 ## 1. Check which microphone is in use
 
-Computers change microphones without telling you. Plug in a monitor, a webcam or a headset and you may be talking to something on the other side of the desk. Open your sound settings and look at the input level while you speak. Talkpen uses the microphone your system has set as the default.
+Computers change microphones without telling you. Plug in a monitor, a webcam or a headset and you may be talking to something on the other side of the desk. Open your sound settings and look at the input level while you speak. Speaknib uses the microphone your system has set as the default.
 
 ## 2. Get closer
 
@@ -31,11 +31,11 @@ Don't slow down, and don't separate words. Models learn from ordinary speech, an
 
 ## 6. Choose the right language
 
-Talkpen listens for one language at a time, and it will try to turn anything it hears into that language. If you switch languages, switch it in the app too.
+Speaknib listens for one language at a time, and it will try to turn anything it hears into that language. If you switch languages, press the language shortcut, or choose "Detect for me" to have it recognize which of your languages you started in.
 
 ## 7. Let go a moment late
 
-If you hold a key to talk, wait until your last word is finished. Talkpen keeps listening for a quarter of a second after you let go, but it can't hear what you say after that.
+If you hold a key to talk, wait until your last word is finished. Speaknib keeps listening for a quarter of a second after you let go, but it can't hear what you say after that.
 
 ## Names and special terms
 
@@ -43,4 +43,4 @@ No setting fixes "Siobhan" or the name of your product. Type those by hand, or d
 
 ## How good can it get?
 
-It depends on the language. On recordings from volunteers, Talkpen's engine gets about 13 or 14 words in 100 wrong in English, and fewer than 9 in 100 in Spanish. Read speech in good conditions does better. You can see [the figures for every language](/languages/) and read [what they mean](/guides/word-error-rate/).
+It depends on the language. On recordings from volunteers, Speaknib's engine gets about 13 or 14 words in 100 wrong in English, and fewer than 9 in 100 in Spanish. Read speech in good conditions does better. You can see [the figures for every language](/languages/) and read [what they mean](/guides/word-error-rate/).

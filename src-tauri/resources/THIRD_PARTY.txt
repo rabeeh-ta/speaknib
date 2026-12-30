@@ -1,4 +1,4 @@
-Talkpen includes:
+Speaknib includes:
 
 tinyasr (library and models), https://github.com/dkaraush/tinyasr, Apache License 2.0:
 
@@ -233,3 +233,7 @@ SOFTWARE.
 The wordmark is drawn from Manjari, Copyright 2018 The Manjari Project Authors, SIL Open Font License 1.1.
 Headlines are set in Gabarito, Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1.
 The license: https://openfontlicense.org
+
+Telling speakers apart uses WeSpeaker's ResNet34-LM model, trained on VoxCeleb, downloaded on request and used unchanged:
+https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/

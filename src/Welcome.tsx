@@ -62,7 +62,7 @@ function Language({ status, setLanguage, download, progress, next }: Props & { n
   const shown = all.filter((x) => `${x.name} ${x.m.name}`.toLowerCase().includes(find.toLowerCase()));
   return (
     <>
-      <h1>Talk, and Talkpen types</h1>
+      <h1>Talk, and Speaknib types</h1>
       <p>Which language will you speak? It works offline after one download, and your voice stays on this computer.</p>
       <input type="search" placeholder="Find a language" aria-label="Find a language" value={find} onChange={(e) => setFind(e.target.value)} />
       <div className="choices">
@@ -116,13 +116,13 @@ function Microphone({ mac, next }: { mac: boolean; next: () => void }) {
 
   return (
     <>
-      <h1>{heard ? "Talkpen can hear you" : "Let Talkpen hear you"}</h1>
-      <p>{!on ? "Your computer may ask for permission. Talkpen listens only while you dictate or record." : heard ? "Your microphone works." : "Say something, and watch the bars move."}</p>
+      <h1>{heard ? "Speaknib can hear you" : "Let Speaknib hear you"}</h1>
+      <p>{!on ? "Your computer may ask for permission. Speaknib listens only while you dictate or record." : heard ? "Your microphone works." : "Say something, and watch the bars move."}</p>
       <div className="wave" aria-hidden="true">{bars.map((v, i) => <i key={i} style={{ height: `${6 + v * 78}px` }} />)}</div>
       {error && <p className="warn" role="alert">{error}</p>}
       {quiet && !heard && (
         <div className="note">
-          <p>Nothing heard yet. {mac ? "Check that Talkpen is on under Microphone, and that the right input is chosen in Sound settings." : "Check that the right input is chosen in your sound settings."}</p>
+          <p>Nothing heard yet. {mac ? "Check that Speaknib is on under Microphone, and that the right input is chosen in Sound settings." : "Check that the right input is chosen in your sound settings."}</p>
           {mac && <button onClick={() => api.openPrivacy("microphone")}>Open settings</button>}
         </div>
       )}
@@ -143,9 +143,9 @@ function Typing({ allowed, refresh, next }: { allowed: boolean; refresh: () => v
   }, [allowed, refresh]);
   return (
     <>
-      <h1>{allowed ? "Talkpen can type for you" : "Let Talkpen type for you"}</h1>
-      <p>{allowed ? "Your words will appear wherever your cursor is." : "macOS asks you to allow this once, in Accessibility settings. Turn on the switch next to Talkpen, and this page will notice."}</p>
-      <div className="switch panel" aria-hidden="true"><img src={icon} alt="" /><b>Talkpen</b><i className={allowed ? "on" : ""} /></div>
+      <h1>{allowed ? "Speaknib can type for you" : "Let Speaknib type for you"}</h1>
+      <p>{allowed ? "Your words will appear wherever your cursor is." : "macOS asks you to allow this once, in Accessibility settings. Turn on the switch next to Speaknib, and this page will notice."}</p>
+      <div className="switch panel" aria-hidden="true"><img src={icon} alt="" /><b>Speaknib</b><i className={allowed ? "on" : ""} /></div>
       {allowed ? (
         <button className="primary big" onClick={next}>Continue</button>
       ) : (
@@ -174,7 +174,7 @@ function Try({ status, progress, download, done }: Props) {
       <Keys shortcut={status.settings.shortcut} />
       {!status.shortcut_ok && <p className="warn">Another app is using these keys. You can choose others on the Dictate page.</p>}
       <textarea rows={3} autoFocus placeholder="Your words appear here" aria-label="Try dictation" value={text} onChange={(e) => setText(e.target.value)} />
-      <button className="primary big" onClick={done}>Start using Talkpen</button>
+      <button className="primary big" onClick={done}>Start using Speaknib</button>
     </>
   );
 }

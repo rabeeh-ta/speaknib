@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { home } from "./home.mjs";
 
-const SITE = (process.env.SITE_URL ?? "https://zameel7.github.io/talkpen").replace(/\/$/, "");
+const SITE = (process.env.SITE_URL ?? "https://speaknib.com").replace(/\/$/, "");
 const ROOT = new URL(SITE).pathname.replace(/\/$/, "");
-const REPO = "https://github.com/zameel7/talkpen";
+const REPO = "https://github.com/zameel7/speaknib";
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "dist");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -49,12 +49,12 @@ function page(path, { title, description, body, type = "website", ld = [], updat
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" content="noindex">'}
-<meta property="og:type" content="${type}"><meta property="og:site_name" content="Talkpen">
+<meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffb627">
 <link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
-<link rel="alternate" type="application/rss+xml" title="Talkpen guides" href="${ROOT}/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Speaknib guides" href="${ROOT}/feed.xml">
 <link rel="preload" href="${ROOT}/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ROOT}/style.css">
 ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...d }).replace(/</g, "\\u003c")}</script>`).join("\n")}
@@ -62,7 +62,7 @@ ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context
 <body${path === "/" ? ' class="home"' : ""}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="${ROOT}/"><img src="${ROOT}/icon.svg" alt="" width="40" height="40"><i role="img" aria-label="Talkpen"></i></a>
+<a class="brand" href="${ROOT}/"><img src="${ROOT}/icon.svg" alt="" width="40" height="40"><i role="img" aria-label="Speaknib"></i></a>
 <nav aria-label="Main"><a href="${ROOT}/guides/">Guides</a><a href="${ROOT}/compare/">Compare</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">GitHub</a></nav>
 </div></header>
 <main id="main">
@@ -71,8 +71,8 @@ ${body}
 <footer><div class="wrap">
 <div><b>Guides</b>${guides.slice(0, 6).map((g) => `<a href="${ROOT}${g.path}">${esc(g.short)}</a>`).join("")}<a href="${ROOT}/guides/">All guides</a></div>
 <div><b>Compare</b>${compares.map((c) => `<a href="${ROOT}${c.path}">${esc(c.short)}</a>`).join("")}</div>
-<div><b>Talkpen</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${REPO}/issues">Report a problem</a></div>
-<p>Talkpen is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
+<div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${REPO}/issues">Report a problem</a></div>
+<p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
 </div></footer>
 <script src="${ROOT}/site.js" defer></script>
 </body>
@@ -89,7 +89,7 @@ const crumbs = (...items) => ({
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })),
 });
 const md = (s) => marked.parse(s.replaceAll("](/", `](${ROOT}/`)).replace(/<table>/g, '<div class="scroll" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
-const cta = `<aside class="cta"><p><b>Talkpen types what you say, in any app.</b> Free, open source, and your voice stays on your computer.</p><a class="btn" href="${ROOT}/#download">Download Talkpen</a></aside>`;
+const cta = `<aside class="cta"><p><b>Speaknib types what you say, in any app.</b> Free, open source, and your voice stays on your computer.</p><a class="btn" href="${ROOT}/#download">Download Speaknib</a></aside>`;
 
 function article(a, section, all) {
   const more = all.filter((x) => x !== a);
@@ -98,8 +98,8 @@ function article(a, section, all) {
   page(a.path, {
     title: a.title, description: a.description, type: "article", updated: a.updated,
     ld: [
-      { "@type": "Article", headline: a.title, description: a.description, datePublished: a.published, dateModified: a.updated, image: `${SITE}/og.png`, mainEntityOfPage: SITE + a.path, author: { "@type": "Organization", name: "Talkpen", url: SITE + "/" }, publisher: { "@type": "Organization", name: "Talkpen", url: SITE + "/" } },
-      crumbs(["Talkpen", "/"], [section[0], section[1]], [a.short, a.path]),
+      { "@type": "Article", headline: a.title, description: a.description, datePublished: a.published, dateModified: a.updated, image: `${SITE}/og.png`, mainEntityOfPage: SITE + a.path, author: { "@type": "Organization", name: "Speaknib", url: SITE + "/" }, publisher: { "@type": "Organization", name: "Speaknib", url: SITE + "/" } },
+      crumbs(["Speaknib", "/"], [section[0], section[1]], [a.short, a.path]),
     ],
     body: `<article class="prose wrap">
 <p class="crumb"><a href="${ROOT}${section[1]}">${section[0]}</a></p>
@@ -117,24 +117,24 @@ compares.forEach((c) => article(c, ["Compare", "/compare/"], compares));
 
 const list = (items) => `<ul class="index">${items.map((g) => `<li><a href="${ROOT}${g.path}"><b>${esc(g.h1 ?? g.title)}</b><span>${esc(g.description)}</span></a></li>`).join("")}</ul>`;
 page("/guides/", {
-  title: "Dictation and transcription guides | Talkpen", updated: guides[0].updated,
+  title: "Dictation and transcription guides | Speaknib", updated: guides[0].updated,
   description: "Plain guides to dictating in any app, transcribing audio offline, recording calls and making subtitles on Mac, Windows and Linux.",
-  ld: [crumbs(["Talkpen", "/"], ["Guides", "/guides/"])],
+  ld: [crumbs(["Speaknib", "/"], ["Guides", "/guides/"])],
   body: `<div class="wrap page"><h1>Guides</h1><p class="lead">How to talk instead of type, and how to turn recordings into text, without sending your voice anywhere.</p>${list(guides)}</div>`,
 });
 page("/compare/", {
-  title: "Talkpen compared with other dictation apps", updated: compares[0].updated,
-  description: "How Talkpen compares with Wispr Flow, Superwhisper, MacWhisper, Apple Dictation, Windows voice typing and Otter, including where they are better.",
-  ld: [crumbs(["Talkpen", "/"], ["Compare", "/compare/"])],
-  body: `<div class="wrap page"><h1>Which dictation app fits you?</h1><p class="lead">We make Talkpen, so read these knowing that. Each page says where the other app is the better choice, and links to the maker's own pages for every fact about it.</p>${list(compares)}</div>`,
+  title: "Speaknib compared with other dictation apps", updated: compares[0].updated,
+  description: "How Speaknib compares with Wispr Flow, Superwhisper, MacWhisper, Apple Dictation, Windows voice typing and Otter, including where they are better.",
+  ld: [crumbs(["Speaknib", "/"], ["Compare", "/compare/"])],
+  body: `<div class="wrap page"><h1>Which dictation app fits you?</h1><p class="lead">We make Speaknib, so read these knowing that. Each page says where the other app is the better choice, and links to the maker's own pages for every fact about it.</p>${list(compares)}</div>`,
 });
 page("/languages/", {
-  title: "Languages Talkpen understands, with accuracy figures", updated: "2026-12-30",
-  description: `All ${langs.length} languages and variants Talkpen can transcribe offline, with download size and word error rate for each.`,
-  ld: [crumbs(["Talkpen", "/"], ["Languages", "/languages/"])],
+  title: "Languages Speaknib understands, with accuracy figures", updated: "2026-12-30",
+  description: `All ${langs.length} languages and variants Speaknib can transcribe offline, with download size and word error rate for each.`,
+  ld: [crumbs(["Speaknib", "/"], ["Languages", "/languages/"])],
   body: `<div class="wrap page"><h1>${langs.length} languages and variants</h1>
 <p class="lead">Each one works offline after a single download. Related languages share a download, so getting Hindi also gets you Marathi and Urdu.</p>
-<p>The figures are the share of words Talkpen's engine gets wrong on two public test sets, so <b>lower is better</b>. Where two numbers are shown, the second counts characters instead of words. A single number for a language written without spaces, such as Chinese or Thai, counts characters. <a href="${ROOT}/guides/word-error-rate/">What word error rate means in practice</a>.</p>
+<p>The figures are the share of words Speaknib's engine gets wrong on two public test sets, so <b>lower is better</b>. Where two numbers are shown, the second counts characters instead of words. A single number for a language written without spaces, such as Chinese or Thai, counts characters. <a href="${ROOT}/guides/word-error-rate/">What word error rate means in practice</a>.</p>
 <label class="find">Find a language <input type="search" id="find"></label>
 <div class="scroll" tabindex="0"><table id="langs"><thead><tr><th>Language</th><th>Download</th><th>Error, read speech (FLEURS)</th><th>Error, volunteer recordings (Common Voice)</th></tr></thead>
 <tbody>${langs.map((l) => `<tr><th scope="row">${l.name}</th><td>${l.size} MB</td><td>${l.fleurs === "—" ? "Not measured" : l.fleurs}</td><td>${l.cv === "—" ? "Not measured" : l.cv}</td></tr>`).join("")}</tbody></table></div>
@@ -143,26 +143,26 @@ page("/languages/", {
 
 const faq = readFileSync(join(here, "faq.md"), "utf8").split(/^## /m).slice(1).map((s) => ({ q: s.slice(0, s.indexOf("\n")), a: md(s.slice(s.indexOf("\n"))) }));
 page("/faq/", {
-  title: "Questions about Talkpen", updated: "2026-12-30",
-  description: "Is Talkpen free, is it private, does it work offline, which languages and systems does it support, and what to do when typing doesn't work.",
+  title: "Questions about Speaknib", updated: "2026-12-30",
+  description: "Is Speaknib free, is it private, does it work offline, which languages and systems does it support, and what to do when typing doesn't work.",
   ld: [{ "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a.trim() } })) }],
   body: `<div class="wrap page prose"><h1>Questions</h1>${faq.map((f) => `<h2>${esc(f.q)}</h2>${f.a}`).join("")}</div>`,
 });
 page("/", {
-  title: "Talkpen: free offline dictation for Mac, Windows and Linux", updated: "2026-12-30",
-  description: "Hold a key, talk, and Talkpen types it in any app. It also transcribes calls and audio files. Free, open source, and your voice never leaves your computer.",
+  title: "Speaknib: free offline dictation for Mac, Windows and Linux", updated: "2026-12-30",
+  description: "Hold a key, talk, and Speaknib types it in any app. It also transcribes calls and audio files. Free, open source, and your voice never leaves your computer.",
   ld: [
-    { "@type": "SoftwareApplication", name: "Talkpen", applicationCategory: "UtilitiesApplication", operatingSystem: "macOS 14.6+, Windows, Linux", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, url: SITE + "/", image: `${SITE}/og.png`, license: "https://www.apache.org/licenses/LICENSE-2.0", description: "Offline dictation, call recording and file transcription." },
-    { "@type": "WebSite", name: "Talkpen", url: SITE + "/" },
+    { "@type": "SoftwareApplication", name: "Speaknib", applicationCategory: "UtilitiesApplication", operatingSystem: "macOS 14.6+, Windows, Linux", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, url: SITE + "/", image: `${SITE}/og.png`, license: "https://www.apache.org/licenses/LICENSE-2.0", description: "Offline dictation, call recording and file transcription." },
+    { "@type": "WebSite", name: "Speaknib", url: SITE + "/" },
   ],
   body: home({ ROOT, REPO, guides, faq, langs, esc }),
 });
-page("/404.html", { title: "Page not found | Talkpen", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
+page("/404.html", { title: "Page not found | Speaknib", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
 
 writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.path}</loc><lastmod>${p.updated}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
-writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Talkpen guides</title><link>${SITE}/guides/</link><description>Dictation and transcription without the cloud</description>\n${guides.map((g) => `<item><title>${esc(g.title)}</title><link>${SITE}${g.path}</link><guid>${SITE}${g.path}</guid><pubDate>${new Date(g.published).toUTCString()}</pubDate><description>${esc(g.description)}</description></item>`).join("\n")}\n</channel></rss>\n`);
-writeFileSync(join(out, "llms.txt"), `# Talkpen\n\n> Free, open-source, offline dictation and transcription for macOS, Windows and Linux.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
+writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Speaknib guides</title><link>${SITE}/guides/</link><description>Dictation and transcription without the cloud</description>\n${guides.map((g) => `<item><title>${esc(g.title)}</title><link>${SITE}${g.path}</link><guid>${SITE}${g.path}</guid><pubDate>${new Date(g.published).toUTCString()}</pubDate><description>${esc(g.description)}</description></item>`).join("\n")}\n</channel></rss>\n`);
+writeFileSync(join(out, "llms.txt"), `# Speaknib\n\n> Free, open-source, offline dictation and transcription for macOS, Windows and Linux.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
 
 // Every internal link must lead somewhere.
 const known = new Set(pages.map((p) => ROOT + p.path));

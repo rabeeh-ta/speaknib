@@ -86,7 +86,7 @@ if (buttons.length) {
   const ua = navigator.userAgent, os = /iPhone|iPad|Android/.test(ua) ? "" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
   const main = document.querySelector("[data-download]");
   if (os) main.textContent = os === "mac" ? "Download for Mac" : "Download for Windows";
-  fetch("https://api.github.com/repos/zameel7/talkpen/releases?per_page=1").then((r) => r.json()).then(([release]) => {
+  fetch("https://api.github.com/repos/zameel7/speaknib/releases?per_page=1").then((r) => r.json()).then(([release]) => {
     const url = (k) => release?.assets.find((a) => a.name.endsWith(ends[k]))?.browser_download_url;
     buttons.forEach((b) => { if (url(b.dataset.os)) b.href = url(b.dataset.os); });
     if (os && url(os)) main.href = url(os);

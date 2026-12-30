@@ -19,3 +19,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .typed #tick { display: block; } .typed #text, .cancelled #text, .note #text { display: none; }
 .note #pill { height: auto; min-height: 46px; padding: 10px 20px; } .note #label { white-space: normal; max-width: 440px; font: 500 15px/1.4 system-ui, sans-serif; color: #fff; }
 @media (prefers-reduced-motion: reduce) { #pill, #tick { animation: none; } }
+#language { display: none; font: 500 13px system-ui, sans-serif; color: #a8a8a8; white-space: nowrap; }
+.listening #language, .handsfree #language { display: block; }
+.switched #wave, .switched #text { display: none; }
+.switched #label { font-size: 16px; color: #fff; }

@@ -15,7 +15,7 @@ When you dictate, a speech model has to hear you. The question that matters is w
 
 **Your choice.** Superwhisper and MacWhisper offer both local and cloud models. Check which is selected, because [Superwhisper's cloud models are the default](https://superwhisper.com/docs). Apple's dictation runs on the Mac for some languages and on Apple's servers for others.
 
-**Always on your device.** Talkpen has no server to send your voice to.
+**Always on your device.** Speaknib has no server to send your voice to.
 
 ## The cloud isn't always wrong
 
@@ -32,8 +32,8 @@ You don't need to trust a privacy page.
 
 If it still works, the speech is being recognized on your device. That doesn't prove nothing is sent later, so for certainty use a firewall that reports outgoing connections, such as Little Snitch or LuLu on a Mac, and watch what the app does when you're online.
 
-## What Talkpen connects to
+## What Speaknib connects to
 
-One thing: Hugging Face, a site that hosts speech models, when you choose to download a language. It has no accounts, no analytics and no crash reports. You can confirm that in [the source code](https://github.com/zameel7/talkpen).
+One thing: Hugging Face, a site that hosts speech models, when you choose to download a language or the speaker labels. It has no accounts, no analytics and no crash reports. You can confirm that in [the source code](https://github.com/zameel7/speaknib).
 
 Remember that the app you dictate *into* has its own rules. If you dictate an email, your email provider gets the email.

@@ -22,6 +22,9 @@ pub struct Transcript {
     /// The computer's sound.
     #[serde(default)]
     pub system: Vec<Word>,
+    /// Names for the numbers in the words, which the user can change.
+    #[serde(default)]
+    pub speakers: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -37,10 +40,10 @@ pub fn now() -> u64 {
 }
 
 impl Transcript {
-    pub fn new(title: String, created: u64, lang: String, words: Vec<Word>, system: Vec<Word>) -> Transcript {
+    pub fn new(title: String, created: u64, lang: String, words: Vec<Word>, system: Vec<Word>, speakers: usize) -> Transcript {
         static N: AtomicU32 = AtomicU32::new(0);
         let id = format!("{}-{}", now(), N.fetch_add(1, Ordering::Relaxed));
-        Transcript { id, title, created, lang, words, system }
+        Transcript { id, title, created, lang, words, system, speakers: (1..=speakers).map(|n| format!("Speaker {n}")).collect() }
     }
 }
 
@@ -66,6 +69,16 @@ impl History {
 
     pub fn delete(&self, id: &str) -> Result<(), String> {
         fs::remove_file(self.path(id)?).map_err(|e| e.to_string())
+    }
+
+    pub fn rename_speaker(&self, id: &str, speaker: usize, name: &str) -> Result<(), String> {
+        let mut t = self.get(id)?;
+        let name = name.trim();
+        if name.is_empty() {
+            return Ok(());
+        }
+        *t.speakers.get_mut(speaker).ok_or("No such speaker")? = name.chars().take(60).collect();
+        self.save(&t)
     }
 
     /// Newest first.

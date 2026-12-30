@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Talkpen",
+  "productName": "Speaknib",
   "version": "0.1.0",
-  "identifier": "dev.zameel.talkpen",
+  "identifier": "dev.zameel.speaknib",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Talkpen",
+        "title": "Speaknib",
         "width": 980,
         "height": 700,
         "minWidth": 780,
@@ -24,7 +24,7 @@
       },
       {
         "label": "hud",
-        "title": "Talkpen dictation",
+        "title": "Speaknib dictation",
         "url": "hud.html",
         "width": 560,
         "height": 190,
@@ -57,7 +57,7 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico",
-      "icons/Talkpen.icon"
+      "icons/Speaknib.icon"
     ],
     "macOS": {
       "minimumSystemVersion": "14.6",

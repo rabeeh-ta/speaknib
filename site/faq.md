@@ -1,4 +1,4 @@
-## Is Talkpen really free?
+## Is Speaknib really free?
 
 Yes. There is no paid version, no word limit and no account. It is open source under the Apache 2.0 license, so you can use it at work, change it and share it.
 
@@ -8,7 +8,7 @@ Yes. You need a connection once for each language you download, about 30 to 40 M
 
 ## Does it send my voice anywhere?
 
-No. Speech is recognized on your computer, in memory, and the sound isn't saved. Talkpen has no server, no analytics and no crash reports. [How to check that yourself](/guides/is-dictation-private/).
+No. Speech is recognized on your computer, in memory, and the sound isn't saved. Speaknib has no server, no analytics and no crash reports. [How to check that yourself](/guides/is-dictation-private/).
 
 ## Which computers does it run on?
 
@@ -20,7 +20,7 @@ More than 70, from English and Spanish to Hindi, Arabic, Tamil, Japanese and Ukr
 
 ## It hears me, but no text appears. What do I do?
 
-On a Mac, open System Settings, Privacy & Security, Accessibility, and turn on Talkpen. If it is already on, quit Talkpen and open it again. Until it's allowed, Talkpen copies your words to the clipboard so nothing is lost. On Linux with Wayland, typing into other apps may be blocked, so try an X11 session.
+On a Mac, open System Settings, Privacy & Security, Accessibility, and turn on Speaknib. If it is already on, quit Speaknib and open it again. Until it's allowed, Speaknib copies your words to the clipboard so nothing is lost. On Linux with Wayland, typing into other apps may be blocked, so try an X11 session.
 
 ## Can I change the shortcut?
 
@@ -32,12 +32,12 @@ No. It adds punctuation and capital letters, and otherwise writes what you say. 
 
 ## Can it tell speakers apart?
 
-In a call it separates you from everyone else. It doesn't tell the others from each other, and it doesn't label speakers in a file.
+Yes. In a call your microphone is always you. After one extra download (27 MB), it also tells the other voices apart, in calls, recordings and files. They start as Speaker 1, Speaker 2 and so on, and you can type their names. It can make mistakes, mostly with short remarks, similar voices and people talking over each other.
 
 ## Why does Windows warn me when I install it?
 
-The Windows app isn't signed with a paid certificate yet, and Windows warns about any unsigned download. Choose **More info**, then **Run anyway**. If you'd rather not, you can build it from [the source code](https://github.com/zameel7/talkpen).
+The Windows app isn't signed with a paid certificate yet, and Windows warns about any unsigned download. Choose **More info**, then **Run anyway**. If you'd rather not, you can build it from [the source code](https://github.com/zameel7/speaknib).
 
 ## Who makes it?
 
-Talkpen is an independent project. The speech engine is [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, whose models were trained mainly on openly licensed recordings.
+Speaknib is an independent project. The speech engine is [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, whose models were trained mainly on openly licensed recordings.

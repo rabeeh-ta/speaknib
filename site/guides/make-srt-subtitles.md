@@ -11,11 +11,11 @@ A subtitle file is plain text with times. Once you have one, you can add it to Y
 
 ## Make the file
 
-1. [Install Talkpen](/#download) and download the language spoken in the video.
+1. [Install Speaknib](/#download) and download the language spoken in the video.
 2. Drop the video on the window. There's no need to extract the sound first.
 3. Open the finished transcript and choose **Save SRT** or **Save VTT**.
 
-Talkpen starts a new subtitle at a pause, at the end of a sentence, or after about six seconds.
+Speaknib starts a new subtitle at a pause, at the end of a sentence, or after about six seconds.
 
 ## SRT or VTT?
 

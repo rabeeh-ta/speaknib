@@ -17,20 +17,20 @@ There are two good ways to talk instead of type on a Mac without paying anything
 
 Apple says you can use it [anywhere you can type](https://support.apple.com/guide/mac-help/use-dictation-mh40584/mac). For some languages the speech is processed on your Mac, and for others it is sent to Apple. The Keyboard settings say which applies to yours.
 
-## Use Talkpen when you want one key and no doubt about privacy
+## Use Speaknib when you want one key and no doubt about privacy
 
-Talkpen always works on your own computer, whichever language you choose. It also transcribes recordings and calls, which Apple's dictation doesn't.
+Speaknib always works on your own computer, whichever language you choose. It also transcribes recordings and calls, which Apple's dictation doesn't.
 
-1. [Install Talkpen](/#download) and open it.
+1. [Install Speaknib](/#download) and open it.
 2. Download your language. It is about 30 to 40 MB, once.
 3. Allow the microphone, so it can hear you, and Accessibility, so it can type into other apps.
 4. Click where you want text. **Hold Ctrl+Shift+Space**, talk, and let go.
 
-For something longer, **tap** the shortcut instead of holding it. Talkpen then types each sentence as you finish it, until you tap again.
+For something longer, **tap** the shortcut instead of holding it. Speaknib then types each sentence as you finish it, until you tap again.
 
 ## Why does it ask for Accessibility?
 
-macOS doesn't let one app type into another unless you allow it. That permission is called Accessibility because screen readers and similar tools depend on it. It is a powerful permission, so give it only to apps you trust. Talkpen's [source code](https://github.com/zameel7/talkpen) is public, so you can see what it does with it. Without the permission, Talkpen copies the text to your clipboard and you paste it yourself.
+macOS doesn't let one app type into another unless you allow it. That permission is called Accessibility because screen readers and similar tools depend on it. It is a powerful permission, so give it only to apps you trust. Speaknib's [source code](https://github.com/zameel7/speaknib) is public, so you can see what it does with it. Without the permission, Speaknib copies the text to your clipboard and you paste it yourself.
 
 ## Get better results
 
@@ -44,5 +44,5 @@ macOS doesn't let one app type into another unless you allow it. That permission
 Check these in order:
 
 1. Is the cursor in a text field? Click in it again.
-2. Is Talkpen turned on under **System Settings, Privacy & Security, Accessibility**? If it is and nothing happens, quit Talkpen and open it again.
-3. Does another app use the same shortcut? Change it on Talkpen's Dictate page.
+2. Is Speaknib turned on under **System Settings, Privacy & Security, Accessibility**? If it is and nothing happens, quit Speaknib and open it again.
+3. Does another app use the same shortcut? Change it on Speaknib's Dictate page.
