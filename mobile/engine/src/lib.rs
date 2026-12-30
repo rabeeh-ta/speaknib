@@ -30,7 +30,10 @@ impl Dictation {
     pub fn new(models: Arc<Models>, lang: &str) -> Result<Dictation, String> {
         // SAFETY: the Arc keeps the models at this address for as long as the session lives, and nothing changes them
         let m: &'static Models = unsafe { &*Arc::as_ptr(&models) };
-        Ok(Dictation { session: Session::new(m, lang, Options::default())?, _models: models, done: String::new(), partial: Vec::new() })
+        // greedy: the wider search can return nothing for long stretches of quick speech
+        // (https://github.com/dkaraush/tinyasr/issues/91); low_cpu: a phone has less to spare than a computer
+        let options = Options { beam: 1, low_cpu: true, ..Options::default() };
+        Ok(Dictation { session: Session::new(m, lang, options)?, _models: models, done: String::new(), partial: Vec::new() })
     }
 
     pub fn push(&mut self, pcm: &[f32]) {

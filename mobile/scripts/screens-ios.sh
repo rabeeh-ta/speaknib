@@ -23,5 +23,8 @@ xcrun simctl spawn "$phone" defaults write -g AppleKeyboards -array com.speaknib
 cd "$out"
 # the first start on a rented Mac takes minutes
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000 MAESTRO_CLI_NO_ANALYTICS=1
-maestro --device "$phone" test "$flow" || { xcrun simctl io "$phone" screenshot "$out/failed.png"; exit 1; }
-ls "$out"
+maestro --device "$phone" test --test-output-dir "$out/run" "$flow" || { xcrun simctl io "$phone" screenshot "$out/failed.png"; exit 1; }
+# it keeps them in a folder of its own for each run
+find "$out/run" -name "[0-9]-*.png" -exec cp {} "$out" \;
+rm -r "$out/run"
+ls "$out"/1-hello.png "$out"
