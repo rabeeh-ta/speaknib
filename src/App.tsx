@@ -53,6 +53,18 @@ export function App() {
     setDownloads((all) => ({ ...all, [f]: 0 }));
     return run(api.download(f)).finally(() => setDownloads(({ [f]: _, ...rest }) => rest));
   };
+  /** One after another, so that the first is ready soonest. */
+  const downloadAll = async (files: string[]) => {
+    setError("");
+    setDownloads((all) => ({ ...all, ...Object.fromEntries(files.map((f) => [f, 0])) }));
+    const failed: unknown[] = [];
+    for (const f of files) {
+      await api.download(f).catch((e) => failed.push(e));
+      setDownloads(({ [f]: _, ...rest }) => rest);
+      await refresh();
+    }
+    if (failed.length) setError(String(failed[0]));
+  };
   const show = (id: string) => {
     setViewing(id);
     setPage("history");
@@ -79,10 +91,10 @@ export function App() {
       <Welcome
         status={status}
         error={error}
-        progress={downloads[model.file]}
+        downloads={downloads}
         refresh={refresh}
-        setLanguage={(m, l) => run(api.setLanguage(m, l))}
-        download={download}
+        speak={(all, not) => run(speak(all, not))}
+        download={downloadAll}
         done={() => run(api.finishOnboarding()).then(() => setWelcome(false))}
       />
     );
@@ -123,6 +135,12 @@ export function App() {
       </main>
     </div>
   );
+}
+
+/** Makes these the user's languages, starting with the first. */
+async function speak(all: Language[], not: Language[]) {
+  for (const l of [...all, all[0]]) await api.setLanguage(l.model, l.lang);
+  for (const l of not) await api.forgetLanguage(l.model, l.lang);
 }
 
 /** One click to change language: the ones the user has chosen, and detecting. */
