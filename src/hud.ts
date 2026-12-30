@@ -7,10 +7,10 @@ type Hud =
   | { type: "text" | "note" | "language" | "switched"; value: string };
 
 const el = (id: string) => document.getElementById(id)!;
-const hud = el("hud"), label = el("label"), language = el("language"), eye = el("eye"), text = el("text").firstElementChild!;
+const hud = el("hud"), label = el("label"), language = el("language"), text = el("text").firstElementChild!;
 const canvas = el("wave") as HTMLCanvasElement, ctx = canvas.getContext("2d")!;
 
-const BARS = 22;
+const BARS = 22, TONES = ["#7d7ac4", "#a5a3d6", "#ebeaf8"], PART = [1, 0.7, 0.4];
 let bars: number[] = [], level = 0, since = 0, mode = "idle", frame = 0, last = 0;
 
 function set(next: string) {
@@ -29,14 +29,17 @@ function draw(now: number) {
     level *= 0.6;
   }
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#d3e3f6";
   for (let i = 0; i < BARS; i++) {
     const v = working ? 0.12 + 0.2 * Math.max(0, Math.sin(now / 130 - i * 0.55)) : (bars[i] ?? 0);
-    const h = 6 + 48 * v;
-    ctx.globalAlpha = working ? 0.75 : 0.35 + (0.65 * (i + 1)) / BARS;
-    ctx.beginPath();
-    ctx.roundRect(i * 12 + 2, (canvas.height - h) / 2, 6, h, 3);
-    ctx.fill();
+    ctx.globalAlpha = working ? 0.75 : 0.45 + (0.55 * (i + 1)) / BARS;
+    // our wave: three layers, the lightest inside
+    TONES.forEach((tone, n) => {
+      const h = 6 + 48 * v * PART[n];
+      ctx.fillStyle = tone;
+      ctx.beginPath();
+      ctx.roundRect(i * 12 + 2, (canvas.height - h) / 2, 6, h, 3);
+      ctx.fill();
+    });
   }
   if (mode === "listening") label.textContent = time(now);
 }
@@ -81,7 +84,6 @@ listen<Hud>("hud", ({ payload: h }) => {
     case "level":
       // speech sits around 0.05 to 0.3 of full scale: the root spreads that over the height
       level = Math.max(level, Math.min(1, Math.sqrt(h.value) * 1.35));
-      eye.setAttribute("r", String(50 + 60 * level));
       break;
     case "text":
       if (mode === "listening" || mode === "handsfree" || mode === "finishing") text.textContent = h.value;

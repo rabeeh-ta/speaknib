@@ -230,8 +230,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-The wordmark is drawn from Manjari, Copyright 2018 The Manjari Project Authors, SIL Open Font License 1.1.
-Headlines are set in Newsreader, Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader), and other text in Atkinson Hyperlegible Next, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next), both SIL Open Font License 1.1.
+The nib in the logo is from Noto Emoji (U+2712), Copyright Google LLC, Apache License 2.0 (above).
+Headlines are set in EB Garamond, Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12), and other text in Figtree, Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree), both under the SIL Open Font License 1.1.
 The design follows Rabeeh T A's Speaknib for Android.
 The license: https://openfontlicense.org
 
