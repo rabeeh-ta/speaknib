@@ -54,7 +54,7 @@ function page(path, { title, description, body, type = "website", ld = [], updat
 ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: every call, in writing"><meta property="og:locale" content="en_US">
+<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: every call, in writing"><meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffb627">
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
