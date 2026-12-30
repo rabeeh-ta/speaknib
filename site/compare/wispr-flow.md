@@ -22,7 +22,7 @@ Both let you hold a key, talk, and see text appear in any app. The difference is
 | Removes filler words, formats text | No | [Yes](https://wisprflow.ai/) |
 | Platforms | Mac (Apple silicon), Windows, Linux | [Mac, Windows, Linux, iPhone, iPad, Android](https://wisprflow.ai/pricing) |
 | Languages | More than 70, one at a time | [100+](https://wisprflow.ai/pricing) |
-| Calls | Yes, no bot, separates you from the others | [Yes, no bot, identifies speakers and writes summaries](https://wisprflow.ai/pricing) |
+| Calls | Yes, no bot, separates you from the others | [Yes, no bot, identifies speakers](https://wisprflow.ai/pricing) |
 | Transcribes your audio files | Yes, with SRT and VTT | Not mentioned on the pages we read |
 | Open source | Yes | No |
 

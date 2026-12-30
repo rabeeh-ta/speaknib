@@ -45,5 +45,4 @@ Check these in order:
 
 1. Is the cursor in a text field? Click in it again.
 2. Is Talkpen turned on under **System Settings, Privacy & Security, Accessibility**? If it is and nothing happens, quit Talkpen and open it again.
-3. Is it a password field? macOS blocks other apps from typing in those, on purpose.
-4. Does another app use the same shortcut? Change it on Talkpen's Dictate page.
+3. Does another app use the same shortcut? Change it on Talkpen's Dictate page.

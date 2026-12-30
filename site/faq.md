@@ -40,4 +40,4 @@ The Windows app isn't signed with a paid certificate yet, and Windows warns abou
 
 ## Who makes it?
 
-Talkpen is an independent project. The speech engine is [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, with models trained on openly licensed recordings.
+Talkpen is an independent project. The speech engine is [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, whose models were trained mainly on openly licensed recordings.
