@@ -169,7 +169,7 @@ function Guide({ done }: { done: boolean }) {
         </div>
         <div className="system">
           <div className="side"><u /><u /><u className="on" /><u /><u /><u /></div>
-          <div className="list">
+          <div className="apps">
             <b><Icon name="back" size={13} />Accessibility</b>
             <span>Allow the applications below to control your computer.</span>
             <div><s /><u /><em /></div>

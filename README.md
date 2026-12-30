@@ -11,7 +11,7 @@
   </p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/dictate-dark.png" />
-    <img src="docs/dictate-light.png" width="760" alt="Speaknib's Dictate page, showing the Control Shift Space shortcut" />
+    <img src="docs/dictate-light.png" width="760" alt="Speaknib's home page, showing the Control Shift Space shortcut" />
   </picture>
 </div>
 
