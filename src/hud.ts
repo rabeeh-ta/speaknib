@@ -1,42 +1,93 @@
 import { listen } from "@tauri-apps/api/event";
 
 type Hud =
-  | { type: "listening" }
+  | { type: "listening" | "handsfree" | "finishing" | "typed" | "cancelled" }
   | { type: "level"; value: number }
-  | { type: "text"; value: string }
-  | { type: "finishing" }
-  | { type: "note"; value: string };
+  | { type: "text" | "note"; value: string };
 
-const pill = document.getElementById("pill")!;
-const text = document.getElementById("text")!;
-const bars = [...document.querySelectorAll<HTMLElement>("#bars i")];
-const shape = [0.5, 0.8, 1, 0.7, 0.45];
+const el = (id: string) => document.getElementById(id)!;
+const hud = el("hud"), label = el("label"), eye = el("eye"), text = el("text").firstElementChild!;
+const canvas = el("wave") as HTMLCanvasElement, ctx = canvas.getContext("2d")!;
 
-function level(v: number) {
-  // speech sits around 0.05..0.3 of full scale: the root spreads that over the bar
-  const h = Math.min(1, Math.sqrt(v) * 1.4);
-  bars.forEach((b, i) => (b.style.height = `${4 + 18 * h * shape[i]}px`));
+const BARS = 22;
+let bars: number[] = [], level = 0, since = 0, mode = "idle", frame = 0, last = 0;
+
+function set(next: string) {
+  // restarts the entrance only when the pill comes back, not between its states
+  mode = next;
+  hud.className = next;
+}
+
+function draw(now: number) {
+  frame = requestAnimationFrame(draw);
+  const working = mode === "finishing";
+  if (now - last > 55) {
+    last = now;
+    bars.push(level);
+    if (bars.length > BARS) bars.shift();
+    level *= 0.6;
+  }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#ffb627";
+  for (let i = 0; i < BARS; i++) {
+    const v = working ? 0.12 + 0.2 * Math.max(0, Math.sin(now / 130 - i * 0.55)) : (bars[i] ?? 0);
+    const h = 6 + 48 * v;
+    ctx.globalAlpha = working ? 0.75 : 0.35 + (0.65 * (i + 1)) / BARS;
+    ctx.beginPath();
+    ctx.roundRect(i * 12 + 2, (canvas.height - h) / 2, 6, h, 3);
+    ctx.fill();
+  }
+  if (mode === "listening") label.textContent = time(now);
+}
+
+const time = (now: number) => {
+  const s = Math.floor((now - since) / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function run(on: boolean) {
+  cancelAnimationFrame(frame);
+  if (on) frame = requestAnimationFrame(draw);
+}
+
+function begin(next: "listening" | "handsfree") {
+  if (mode !== "listening" && mode !== "handsfree") {
+    bars = Array(BARS).fill(0);
+    text.textContent = "";
+    since = performance.now();
+    run(true);
+  }
+  set(next);
+  if (next === "handsfree") label.textContent = "Tap to finish, Esc to cancel";
 }
 
 listen<Hud>("hud", ({ payload: h }) => {
   switch (h.type) {
     case "listening":
-      pill.className = "";
-      text.textContent = "Listening";
-      level(0);
+    case "handsfree":
+      begin(h.type);
       break;
     case "level":
-      level(h.value);
+      // speech sits around 0.05 to 0.3 of full scale: the root spreads that over the height
+      level = Math.max(level, Math.min(1, Math.sqrt(h.value) * 1.35));
+      eye.setAttribute("r", String(50 + 60 * level));
       break;
     case "text":
-      if (h.value) text.textContent = h.value;
+      if (mode === "listening" || mode === "handsfree" || mode === "finishing") text.textContent = h.value;
       break;
     case "finishing":
-      pill.className = "finishing";
-      level(0);
+      set("finishing");
+      label.textContent = "Writing";
+      break;
+    case "typed":
+    case "cancelled":
+      set(h.type);
+      label.textContent = h.type === "typed" ? "Typed" : "Cancelled";
+      run(false);
       break;
     case "note":
-      pill.className = "note";
-      text.textContent = h.value;
+      set("note");
+      label.textContent = h.value;
+      run(false);
   }
 });

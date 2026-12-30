@@ -1,0 +1,17 @@
+{
+  "fill-specializations": [
+    { "value": { "solid": "srgb:1.00000,0.71373,0.15294,1.00000" } },
+    { "appearance": "dark", "value": { "solid": "srgb:1.00000,0.71373,0.15294,1.00000" } }
+  ],
+  "groups": [
+    {
+      "layers": [
+        { "glass": false, "image-name": "slit.svg", "name": "slit" },
+        { "glass": false, "image-name": "nib.svg", "name": "nib" }
+      ],
+      "shadow": { "kind": "none", "opacity": 0 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}

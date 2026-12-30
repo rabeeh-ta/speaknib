@@ -1,6 +1,6 @@
 //! The hotkey: speak, and the words are typed into the focused app.
 //!
-//! Hold it to talk until release, or tap it to start and tap again to stop.
+//! Hold it to talk until release, or tap it to start and tap again to stop. Escape throws the words away.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::App;
 use crate::audio::Source;
@@ -22,6 +23,7 @@ struct Active {
     since: Instant,
     held: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
 }
 
 #[derive(Default)]
@@ -35,9 +37,13 @@ pub struct Dictation {
 #[serde(tag = "type", rename_all = "lowercase")]
 enum Hud {
     Listening,
+    /// Tapped: the key is up and it still listens.
+    Handsfree,
     Level { value: f32 },
     Text { value: String },
     Finishing,
+    Typed,
+    Cancelled,
     Note { value: String },
 }
 
@@ -53,10 +59,10 @@ pub fn pressed(app: &AppHandle) {
         Some(a) if a.held.load(Ordering::Relaxed) => {}
         Some(_) => finish(app, active.take()),
         None => {
-            let a = Active { id: state.next_id(), since: Instant::now(), held: Arc::new(AtomicBool::new(true)), stop: Arc::default() };
-            let (id, held, stop, app) = (a.id, a.held.clone(), a.stop.clone(), app.clone());
+            let a = Active { id: state.next_id(), since: Instant::now(), held: Arc::new(AtomicBool::new(true)), stop: Arc::default(), cancel: Arc::default() };
+            let (id, held, stop, cancel, app) = (a.id, a.held.clone(), a.stop.clone(), a.cancel.clone(), app.clone());
             *active = Some(a);
-            std::thread::spawn(move || session(&app, id, &held, &stop));
+            std::thread::spawn(move || session(&app, id, &held, &stop, &cancel));
         }
     }
 }
@@ -70,6 +76,7 @@ pub fn released(app: &AppHandle) {
     }
     if a.since.elapsed() < TAP {
         a.held.store(false, Ordering::Relaxed);
+        hud(app, Hud::Handsfree);
     } else {
         finish(app, active.take());
     }
@@ -81,6 +88,14 @@ pub fn toggle(app: &AppHandle) {
     released(app);
 }
 
+fn cancel(app: &AppHandle) {
+    if let Some(a) = app.state::<App>().dictation.active.lock().unwrap().take() {
+        a.cancel.store(true, Ordering::Relaxed);
+        a.stop.store(true, Ordering::Relaxed);
+        hud(app, Hud::Cancelled);
+    }
+}
+
 fn finish(app: &AppHandle, a: Option<Active>) {
     if let Some(a) = a {
         a.stop.store(true, Ordering::Relaxed);
@@ -89,10 +104,10 @@ fn finish(app: &AppHandle, a: Option<Active>) {
     }
 }
 
-fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool) {
+fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cancel: &AtomicBool) {
     let state = app.state::<App>();
     show(app);
-    hud(app, Hud::Listening);
+    hud(app, if held.load(Ordering::Relaxed) { Hud::Listening } else { Hud::Handsfree });
     let s = state.settings.lock().unwrap().clone();
 
     let mut out = Output { typist: None, waiting: String::new(), all: String::new(), failed: None };
@@ -106,19 +121,32 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool) {
         out.failed = Some("allow Talkpen in Privacy & Security > Accessibility to type".into());
     }
 
+    // only while listening: Escape belongs to the other apps
+    let keys = app.global_shortcut();
+    let _ = keys.on_shortcut("Escape", |app, _, e| {
+        if e.state == ShortcutState::Pressed {
+            self::cancel(app);
+        }
+    });
+
     let turn = state.dictation.typing.lock().unwrap();
     let result = live::run(Source::Mic, || state.store.live(&s.model), &s.lang, stop, |u| match u {
         Update::Level(value) => hud(app, Hud::Level { value }),
-        Update::Partial(w) => hud(app, Hud::Text { value: text(&w) }),
+        _ if cancel.load(Ordering::Relaxed) => {}
+        Update::Partial(w) => hud(app, Hud::Text { value: recent(&out.all, &text(&w)) }),
         Update::Commit(w) => {
             out.add(&text(&w));
+            hud(app, Hud::Text { value: recent(&out.all, "") });
             // typing while the hotkey is down would mix its modifiers in
             if !held.load(Ordering::Relaxed) {
                 out.flush();
             }
         }
     });
-    out.flush();
+    let cancelled = cancel.load(Ordering::Relaxed);
+    if !cancelled {
+        out.flush();
+    }
     drop(turn);
 
     // the session can also end by itself, on an error
@@ -127,8 +155,14 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool) {
         if active.as_ref().is_some_and(|a| a.id == id) {
             *active = None;
         }
+        if active.is_none() {
+            drop(active);
+            let _ = keys.unregister("Escape");
+        }
     }
+    let typed = !out.all.is_empty();
     let note = match (result, out.failed) {
+        _ if cancelled => None,
         (Err(e), _) => Some(e),
         (_, Some(why)) if !out.all.is_empty() => Some(match inject::copy(&out.all) {
             Ok(()) => format!("Copied. To type instead, {why}"),
@@ -140,6 +174,12 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool) {
     if let Some(value) = note {
         hud(app, Hud::Note { value });
         std::thread::sleep(Duration::from_secs(4));
+    } else if cancelled || typed {
+        // a newer session's own state must not be painted over
+        if !cancelled && state.dictation.active.lock().unwrap().is_none() {
+            hud(app, Hud::Typed);
+        }
+        std::thread::sleep(Duration::from_millis(800));
     }
     // a newer session may be using the window
     if state.dictation.active.lock().unwrap().is_none()
@@ -179,6 +219,14 @@ impl Output {
             self.failed = Some(e);
         }
     }
+}
+
+/// The end of what was said: the window has room for about two lines.
+fn recent(done: &str, partial: &str) -> String {
+    let gap = if done.is_empty() || partial.is_empty() || !spaced(done) { "" } else { " " };
+    let all = format!("{done}{gap}{partial}");
+    let skip = all.chars().count().saturating_sub(180);
+    all.chars().skip(skip).collect()
 }
 
 /// Whether text ending like this takes a space before the next sentence (Chinese and Japanese don't).

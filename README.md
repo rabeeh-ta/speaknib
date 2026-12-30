@@ -3,6 +3,7 @@
   <h1>Talkpen</h1>
   <p><b>Talk instead of typing, in any app. Your voice never leaves your computer.</b></p>
   <p>
+    <a href="https://zameel7.github.io/talkpen/">Website</a> ·
     <a href="https://github.com/zameel7/talkpen/releases">Download</a> ·
     <a href="#use-it">Use it</a> ·
     <a href="#languages">Languages</a> ·
@@ -37,7 +38,7 @@ Or take the `.dmg` from [Releases](https://github.com/zameel7/talkpen/releases).
 **Dictate.** Put the cursor where you want text.
 
 - **Hold** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>, talk, and let go.
-- **Tap** it to talk hands-free. Sentences are typed as you finish them. Tap again to stop.
+- **Tap** it to talk hands-free. Sentences are typed as you finish them. Tap again to stop, or press <kbd>Esc</kbd> to cancel.
 
 You can change the shortcut. macOS asks once for the microphone, and once for Accessibility, which is what lets Talkpen type into other apps.
 
@@ -96,6 +97,7 @@ cargo test -- --ignored     # also downloads a model
 | `src-tauri/src/audio.rs` | Capture and resampling |
 | `src-tauri/catalog.json` | The models, pinned to one revision with checksums |
 | `src/` | The interface, in React |
+| `site/` | The website: `node site/build.mjs` writes it to `site/dist` |
 
 ## Credits
 
@@ -103,4 +105,4 @@ Talkpen is built on [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, 
 
 ## License
 
-[Apache 2.0](LICENSE). Notices for bundled work are in [THIRD_PARTY.txt](src-tauri/resources/THIRD_PARTY.txt).
+[Apache 2.0](LICENSE). The website is set in Gabarito and Atkinson Hyperlegible Next, both under the SIL Open Font License. Notices for bundled work are in [THIRD_PARTY.txt](src-tauri/resources/THIRD_PARTY.txt).

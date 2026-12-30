@@ -4,7 +4,9 @@ export type Word = { text: string; start: number; end: number; join: boolean };
 export type Source = "mic" | "system";
 export type Model = { file: string; name: string; langs: string[]; size: number; ready: boolean };
 export type Status = {
-  settings: { model: string; lang: string; shortcut: string };
+  settings: { model: string; lang: string; shortcut: string; onboarded: boolean };
+  /** "macos", "windows" or "linux" */
+  platform: string;
   can_type: boolean;
   shortcut_ok: boolean;
   models: Model[];
@@ -21,6 +23,10 @@ export const api = {
   status: () => invoke<Status>("status"),
   setLanguage: (model: string, lang: string) => invoke("set_language", { model, lang }),
   setShortcut: (shortcut: string) => invoke("set_shortcut", { shortcut }),
+  finishOnboarding: () => invoke("finish_onboarding"),
+  startMicCheck: () => invoke("start_mic_check"),
+  stopMicCheck: () => invoke("stop_mic_check"),
+  openPrivacy: (pane: "microphone" | "accessibility") => invoke("open_privacy_settings", { pane }),
   askTyping: () => invoke("ask_typing_permission"),
   download: (file: string) => invoke("download_model", { file }),
   removeModel: (file: string) => invoke("remove_model", { file }),

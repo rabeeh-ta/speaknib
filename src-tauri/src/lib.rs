@@ -28,11 +28,13 @@ struct Settings {
     model: String,
     lang: String,
     shortcut: String,
+    /// The welcome steps are done.
+    onboarded: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into() }
+        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), onboarded: false }
     }
 }
 
@@ -45,6 +47,8 @@ struct App {
     recorder: record::Recorder,
     /// The running file transcription.
     file_job: Mutex<Option<Arc<AtomicBool>>>,
+    /// The running microphone check.
+    mic_check: Mutex<Option<Arc<AtomicBool>>>,
     ids: AtomicU64,
 }
 
@@ -67,6 +71,7 @@ struct Language {
 #[derive(Serialize)]
 struct Status {
     settings: Settings,
+    platform: &'static str,
     can_type: bool,
     shortcut_ok: bool,
     models: Vec<Language>,
@@ -76,6 +81,7 @@ struct Status {
 fn status(app: AppHandle, state: State<App>) -> Status {
     let settings = state.settings.lock().unwrap().clone();
     Status {
+        platform: std::env::consts::OS,
         can_type: inject::allowed(),
         shortcut_ok: app.global_shortcut().is_registered(settings.shortcut.as_str()),
         settings,
@@ -110,6 +116,62 @@ fn set_shortcut(app: AppHandle, state: State<App>, shortcut: String) -> Result<(
     let mut s = state.settings.lock().unwrap();
     s.shortcut = shortcut;
     state.save_settings(&s)
+}
+
+#[tauri::command]
+fn finish_onboarding(state: State<App>) -> Result<(), String> {
+    let mut s = state.settings.lock().unwrap();
+    s.onboarded = true;
+    state.save_settings(&s)
+}
+
+/// Sends the microphone's loudness to the page until stopped. The first time, this is what makes the system ask.
+#[tauri::command(async)]
+fn start_mic_check(app: AppHandle, state: State<App>) {
+    let stop = Arc::new(AtomicBool::new(false));
+    if let Some(old) = state.mic_check.lock().unwrap().replace(stop.clone()) {
+        old.store(true, Ordering::Relaxed);
+    }
+    std::thread::spawn(move || {
+        let cap = match audio::capture(Source::Mic) {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = app.emit("mic-error", e);
+                return;
+            }
+        };
+        while !stop.load(Ordering::Relaxed) {
+            if let Ok(chunk) = cap.rx.recv_timeout(std::time::Duration::from_millis(100)) {
+                let _ = app.emit("mic", chunk.iter().fold(0f32, |a, b| a.max(b.abs())));
+            }
+        }
+    });
+}
+
+#[tauri::command]
+fn stop_mic_check(state: State<App>) {
+    if let Some(s) = state.mic_check.lock().unwrap().take() {
+        s.store(true, Ordering::Relaxed);
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Pane {
+    Microphone,
+    Accessibility,
+}
+
+/// macOS only: other systems have no such switches to show.
+#[tauri::command]
+fn open_privacy_settings(pane: Pane) {
+    let name = match pane {
+        Pane::Microphone => "Privacy_Microphone",
+        Pane::Accessibility => "Privacy_Accessibility",
+    };
+    if cfg!(target_os = "macos") {
+        let _ = std::process::Command::new("/usr/bin/open").arg(format!("x-apple.systempreferences:com.apple.preference.security?{name}")).spawn();
+    }
 }
 
 #[tauri::command]
@@ -261,8 +323,14 @@ pub fn run() {
                 dictation: Default::default(),
                 recorder: Default::default(),
                 file_job: Mutex::default(),
+                mic_check: Mutex::default(),
                 ids: AtomicU64::new(0),
             });
+
+            if let Some(w) = app.get_webview_window("hud") {
+                // it only shows things: clicks go to the app behind it
+                let _ = w.set_ignore_cursor_events(true);
+            }
 
             let menu = Menu::with_items(
                 app,
@@ -297,7 +365,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
-            delete_transcript, copy_text, export
+            delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings
         ])
         .build(tauri::generate_context!())
         .expect("could not start")

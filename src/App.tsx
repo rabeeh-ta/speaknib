@@ -4,7 +4,9 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, langName, type RecordMsg, type Source, type Status, type Summary, type Transcript, type Word } from "./api";
 import icon from "./icon.svg";
+import { Icon, Keys, mb } from "./parts";
 import { clock, toSrt, toText, toVtt, transcriptLines } from "./transcript";
+import { Welcome } from "./Welcome";
 
 type Page = "dictate" | "record" | "file" | "history" | "languages";
 const PAGES: [Page, string][] = [
@@ -14,13 +16,13 @@ const PAGES: [Page, string][] = [
   ["history", "History"],
   ["languages", "Languages"],
 ];
-const MAC = navigator.userAgent.includes("Mac");
 const MEDIA = ["mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "aiff", "caf", "mp4", "mov", "mkv", "webm"];
 
 export function App() {
   const [page, setPage] = useState<Page>("dictate");
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState("");
+  const [welcome, setWelcome] = useState(false);
   const [viewing, setViewing] = useState<string>();
   const [downloads, setDownloads] = useState<Record<string, number>>({});
   const record = useRecording(setError);
@@ -69,12 +71,26 @@ export function App() {
   const { settings } = status;
   const model = status.models.find((m) => m.file === settings.model)!;
 
+  if (welcome || !settings.onboarded)
+    return (
+      <Welcome
+        status={status}
+        error={error}
+        progress={downloads[model.file]}
+        refresh={refresh}
+        setLanguage={(m, l) => run(api.setLanguage(m, l))}
+        download={download}
+        done={() => run(api.finishOnboarding()).then(() => setWelcome(false))}
+      />
+    );
+
   return (
     <div className="app">
-      <nav>
+      <nav data-tauri-drag-region>
         <div className="brand" role="img" aria-label="Talkpen"><img src={icon} alt="" /><i /></div>
         {PAGES.map(([id, name]) => (
           <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => setPage(id)}>
+            <Icon name={id} />
             {name}
             {id === "record" && record.on && <span className="dot" role="img" aria-label="recording" />}
           </button>
@@ -107,7 +123,7 @@ export function App() {
             <DownloadButton progress={downloads[model.file]} onClick={() => download(model.file)} />
           </div>
         )}
-        {page === "dictate" && <Dictate status={status} run={run} />}
+        {page === "dictate" && <Dictate status={status} run={run} setup={() => setWelcome(true)} />}
         {page === "record" && <Record rec={record} ready={ready} show={show} />}
         {page === "file" && <FilePage job={file} ready={ready} show={show} />}
         {page === "history" && <History id={viewing} open={setViewing} onError={setError} />}
@@ -119,21 +135,12 @@ export function App() {
   );
 }
 
-const mb = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
-
 function DownloadButton({ progress, onClick }: { progress?: number; onClick: () => void }) {
   if (progress === undefined) return <button onClick={onClick}>Download</button>;
   return <progress value={progress} aria-label="Download progress" />;
 }
 
-function keys(shortcut: string): string[] {
-  const names: Record<string, string> = MAC
-    ? { Ctrl: "⌃", Shift: "⇧", Alt: "⌥", Super: "⌘" }
-    : { Super: "Win" };
-  return shortcut.split("+").map((k) => names[k] ?? k.replace(/^(Key|Digit)/, ""));
-}
-
-function Dictate({ status, run }: { status: Status; run: (p: Promise<unknown>) => void }) {
+function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unknown>) => void; setup: () => void }) {
   const [recording, setRecording] = useState(false);
   const { shortcut } = status.settings;
 
@@ -156,15 +163,18 @@ function Dictate({ status, run }: { status: Status; run: (p: Promise<unknown>) =
   return (
     <section>
       <h1>Speak into any app</h1>
-      <p className="keys">{recording ? <span>Press the new shortcut, or Esc to keep this one</span> : keys(shortcut).map((k) => <kbd key={k}>{k}</kbd>)}</p>
-      <dl>
-        <dt>Hold</dt>
-        <dd>Talk, then let go. The text is typed where your cursor is.</dd>
-        <dt>Tap</dt>
-        <dd>Talk hands-free. Sentences are typed as you finish them. Tap again to stop.</dd>
-      </dl>
-      <div className="row">
-        <button onClick={() => setRecording(!recording)}>{recording ? "Cancel" : "Change shortcut"}</button>
+      <div className="hero panel">
+        {recording ? <p className="keys">Press the new shortcut, or Esc to keep this one</p> : <Keys shortcut={shortcut} />}
+        <dl>
+          <dt>Hold</dt>
+          <dd>Talk, then let go. The text is typed where your cursor is.</dd>
+          <dt>Tap</dt>
+          <dd>Talk hands-free. Sentences are typed as you finish them. Tap again to stop, or press Esc to cancel.</dd>
+        </dl>
+        <div className="row">
+          <button onClick={() => setRecording(!recording)}>{recording ? "Cancel" : "Change shortcut"}</button>
+          <button className="link" onClick={setup}>Go through setup again</button>
+        </div>
       </div>
       {!status.shortcut_ok && <p className="warn">Another app is using this shortcut. Choose a different one.</p>}
       {!status.can_type && (
@@ -260,7 +270,7 @@ function Record({ rec, ready, show }: { rec: ReturnType<typeof useRecording>; re
         {rec.on ? (
           <button className="stop" disabled={rec.stopping} onClick={rec.stop}>{rec.stopping ? "Finishing" : "Stop"}</button>
         ) : (
-          <button className="primary" disabled={!ready} onClick={() => rec.start(MODES[mode].sources)}>Record</button>
+          <button className="primary big" disabled={!ready} onClick={() => rec.start(MODES[mode].sources)}>Record</button>
         )}
         {rec.on && rec.sources.map((s) => (
           <label key={s} className="level">
@@ -327,7 +337,8 @@ function FilePage({ job, ready, show }: { job: ReturnType<typeof useFileJob>; re
           <button onClick={() => api.cancelFile()}>Cancel</button>
         </div>
       ) : (
-        <div className="drop">
+        <div className="drop panel">
+          <Icon name="file" />
           <p>Drop audio or video anywhere in this window</p>
           <button className="primary" disabled={!ready} onClick={choose}>Choose file</button>
         </div>
@@ -390,7 +401,7 @@ function History({ id, open, onError }: { id?: string; open: (id?: string) => vo
     <section>
       <h1>History</h1>
       {all?.length === 0 && <p className="hint">Recordings and files you transcribe are kept here, on this computer only.</p>}
-      <ul className="list">
+      <ul className="list panel" hidden={!all?.length}>
         {all?.map((s) => (
           <li key={s.id}>
             <button onClick={() => open(s.id)}>
@@ -413,7 +424,7 @@ function Languages(p: { status: Status; downloads: Record<string, number>; downl
     <section>
       <h1>Languages</h1>
       <input type="search" placeholder="Find a language" aria-label="Find a language" value={find} onChange={(e) => setFind(e.target.value)} />
-      <ul className="models">
+      <ul className="models panel">
         {shown.map((m) => (
           <li key={m.file}>
             <div>
