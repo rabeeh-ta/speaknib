@@ -21,5 +21,7 @@ xcrun simctl install "$phone" "$app"
 xcrun simctl privacy "$phone" grant microphone com.speaknib.www
 xcrun simctl spawn "$phone" defaults write -g AppleKeyboards -array com.speaknib.www.keyboard "en_US@sw=QWERTY;hw=Automatic"
 cd "$out"
+# the first start on a rented Mac takes minutes
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000 MAESTRO_CLI_NO_ANALYTICS=1
 maestro --device "$phone" test "$flow" || { xcrun simctl io "$phone" screenshot "$out/failed.png"; exit 1; }
 ls "$out"
