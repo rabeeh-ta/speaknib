@@ -65,6 +65,13 @@ tap("(Download|Continue with) ")
 find("Say something")
 shot("3-microphone")
 tap("Continue")
+find("(Add the|The) voice button")
+# reading the screen switches accessibility services off for a moment, and the app may have looked just then:
+# leave and come back, as from the settings, and it looks again
+adb("shell", "input", "keyevent", "HOME")
+time.sleep(3)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+time.sleep(3)
 find("The voice button is on")
 shot("4-button", 4.5)
 tap("Continue")
