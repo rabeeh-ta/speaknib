@@ -57,6 +57,10 @@ fn hud(app: &AppHandle, h: Hud) {
 }
 
 pub fn pressed(app: &AppHandle) {
+    pressed_at(app, Instant::now());
+}
+
+pub fn pressed_at(app: &AppHandle, since: Instant) {
     let state = app.state::<App>();
     let mut active = state.dictation.active.lock().unwrap();
     match &*active {
@@ -64,7 +68,7 @@ pub fn pressed(app: &AppHandle) {
         Some(a) if a.held.load(Ordering::Relaxed) => {}
         Some(_) => finish(app, active.take()),
         None => {
-            let a = Active { id: state.next_id(), since: Instant::now(), held: Arc::new(AtomicBool::new(true)), stop: Arc::default(), cancel: Arc::default() };
+            let a = Active { id: state.next_id(), since, held: Arc::new(AtomicBool::new(true)), stop: Arc::default(), cancel: Arc::default() };
             let (id, held, stop, cancel, app) = (a.id, a.held.clone(), a.stop.clone(), a.cancel.clone(), app.clone());
             *active = Some(a);
             std::thread::spawn(move || session(&app, id, &held, &stop, &cancel));
@@ -120,7 +124,7 @@ pub fn toggle(app: &AppHandle) {
     released(app);
 }
 
-fn cancel(app: &AppHandle) {
+pub fn cancel(app: &AppHandle) {
     if let Some(a) = app.state::<App>().dictation.active.lock().unwrap().take() {
         a.cancel.store(true, Ordering::Relaxed);
         a.stop.store(true, Ordering::Relaxed);

@@ -170,18 +170,32 @@ function Shortcut({ shortcut, language, run }: { shortcut: string; language: boo
 
   useEffect(() => {
     if (!recording) return;
+    // modifiers alone count too, once one of them is let go
+    let chord: string[] = [];
     const down = (e: KeyboardEvent) => {
       e.preventDefault();
       if (e.key === "Escape") return setRecording(false);
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-      const mods = [e.ctrlKey && "Ctrl", e.shiftKey && "Shift", e.altKey && "Alt", e.metaKey && "Super"].filter(Boolean);
+      const mods = [e.ctrlKey && "Ctrl", e.shiftKey && "Shift", e.altKey && "Alt", e.metaKey && "Super"].filter((m) => m !== false);
+      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return void (chord = mods);
+      chord = [];
       // a bare key would be taken from every app; function keys are free
       if (!mods.length && !/^F\d+$/.test(e.code)) return;
       setRecording(false);
       run(api.setShortcut(language, [...mods, e.code].join("+")));
     };
+    const up = () => {
+      if (chord.length > 1) {
+        setRecording(false);
+        run(api.setShortcut(language, chord.join("+")));
+      }
+      chord = [];
+    };
     window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
   }, [recording, language, run]);
 
   return (
@@ -223,6 +237,12 @@ function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unkn
         </div>
       )}
       <textarea rows={4} placeholder="Click here and try the shortcut" aria-label="Try dictation" />
+      {status.platform === "macos" && (
+        <div className="voices panel">
+          <p><b>{status.settings.dock ? "In the Dock and the menu bar" : "Only in the menu bar"}</b>{status.settings.dock ? "Hide the Dock icon if the one in the menu bar is enough." : "Open this window from the Speaknib icon at the top of your screen."}</p>
+          <button onClick={() => run(api.setDock(!status.settings.dock))}>{status.settings.dock ? "Hide from Dock" : "Show in Dock"}</button>
+        </div>
+      )}
       <button className="link" onClick={setup}>Go through setup again</button>
     </section>
   );

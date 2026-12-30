@@ -6,7 +6,7 @@ export type Source = "mic" | "system";
 export type Model = { file: string; name: string; langs: string[]; size: number; ready: boolean };
 export type Language = { model: string; lang: string };
 export type Status = {
-  settings: Language & { shortcut: string; language_shortcut: string; languages: Language[]; auto: boolean; onboarded: boolean };
+  settings: Language & { shortcut: string; language_shortcut: string; languages: Language[]; auto: boolean; onboarded: boolean; dock: boolean };
   /** "macos", "windows" or "linux" */
   platform: string;
   can_type: boolean;
@@ -39,6 +39,7 @@ export const api = {
   startMicCheck: () => invoke("start_mic_check"),
   stopMicCheck: () => invoke("stop_mic_check"),
   openPrivacy: (pane: "microphone" | "accessibility") => invoke("open_privacy_settings", { pane }),
+  setDock: (on: boolean) => invoke("set_dock", { on }),
   askTyping: () => invoke("ask_typing_permission"),
   download: (file: string) => invoke("download_model", { file }),
   removeModel: (file: string) => invoke("remove_model", { file }),

@@ -1,4 +1,5 @@
 pub mod audio;
+mod chord;
 mod dictation;
 pub mod files;
 mod history;
@@ -41,11 +42,13 @@ struct Settings {
     auto: bool,
     /// The welcome steps are done.
     onboarded: bool,
+    /// macOS: without it the app is only in the menu bar.
+    dock: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false }
+        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false, dock: true }
     }
 }
 
@@ -115,8 +118,8 @@ fn status(app: AppHandle, state: State<App>) -> Status {
     Status {
         platform: std::env::consts::OS,
         can_type: inject::allowed(),
-        shortcut_ok: app.global_shortcut().is_registered(settings.shortcut.as_str()),
-        language_shortcut_ok: app.global_shortcut().is_registered(settings.language_shortcut.as_str()),
+        shortcut_ok: registered(&app, false, &settings.shortcut),
+        language_shortcut_ok: registered(&app, true, &settings.language_shortcut),
         voices: state.store.has(models::VOICES),
         voices_size: models::VOICES_SIZE,
         settings,
@@ -227,10 +230,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 fn language_key(app: &AppHandle) {
     let state = app.state::<App>();
     let keys = state.settings.lock().unwrap().language_shortcut.clone();
-    let (want, has) = (mine(&state).len() > 1, app.global_shortcut().is_registered(keys.as_str()));
+    let (want, has) = (mine(&state).len() > 1, registered(app, true, &keys));
     let done = match (want, has) {
         (true, false) => register(app, true, &keys),
-        (false, true) => app.global_shortcut().unregister(keys.as_str()).map_err(|e| e.to_string()),
+        (false, true) => unregister(app, true, &keys),
         _ => Ok(()),
     };
     if let Err(e) = done {
@@ -238,8 +241,26 @@ fn language_key(app: &AppHandle) {
     }
 }
 
+fn registered(app: &AppHandle, language: bool, shortcut: &str) -> bool {
+    match chord::parse(shortcut) {
+        Some(c) => chord::is_on(language, c),
+        None => app.global_shortcut().is_registered(shortcut),
+    }
+}
+
+fn unregister(app: &AppHandle, language: bool, shortcut: &str) -> Result<(), String> {
+    if chord::parse(shortcut).is_some() {
+        chord::off(language);
+        return Ok(());
+    }
+    app.global_shortcut().unregister(shortcut).map_err(|e| e.to_string())
+}
+
 /// Each shortcut has its own handler: a common one would also get the Escape of a dictation.
 fn register(app: &AppHandle, language: bool, shortcut: &str) -> Result<(), String> {
+    if let Some(c) = chord::parse(shortcut) {
+        return chord::on(app, language, c);
+    }
     app.global_shortcut()
         .on_shortcut(shortcut, move |app, _, e| match (language, e.state) {
             (false, ShortcutState::Pressed) => dictation::pressed(app),
@@ -259,10 +280,9 @@ fn set_shortcut(app: AppHandle, state: State<App>, language: bool, shortcut: Str
     if shortcut == other {
         return Err("That shortcut already does something else here.".into());
     }
-    let keys = app.global_shortcut();
-    let had = keys.is_registered(old.as_str());
+    let had = registered(&app, language, &old);
     if had {
-        keys.unregister(old.as_str()).map_err(|e| e.to_string())?;
+        unregister(&app, language, &old)?;
     }
     if let Err(e) = register(&app, language, &shortcut) {
         if had {
@@ -329,6 +349,29 @@ fn open_privacy_settings(pane: Pane) {
     if cfg!(target_os = "macos") {
         let _ = std::process::Command::new("/usr/bin/open").arg(format!("x-apple.systempreferences:com.apple.preference.security?{name}")).spawn();
     }
+}
+
+/// macOS only: elsewhere a closed window is in no taskbar anyway.
+#[tauri::command]
+fn set_dock(app: AppHandle, state: State<App>, on: bool) -> Result<(), String> {
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.dock = on;
+        state.save_settings(&s)?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        app.set_activation_policy(policy(on)).map_err(|e| e.to_string())?;
+        // the switch puts the window behind the others
+        show_main(&app);
+    }
+    let _ = app.emit("settings", ());
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn policy(dock: bool) -> tauri::ActivationPolicy {
+    if dock { tauri::ActivationPolicy::Regular } else { tauri::ActivationPolicy::Accessory }
 }
 
 #[tauri::command]
@@ -493,6 +536,8 @@ pub fn run() {
             if settings.languages.is_empty() && dir.join("models").join(&settings.model).is_file() {
                 settings.languages.push(Language { model: settings.model.clone(), lang: settings.lang.clone() });
             }
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(policy(settings.dock));
             // taken by another app: the window says so and offers to change it
             if let Err(e) = register(app.handle(), false, &settings.shortcut) {
                 eprintln!("shortcut: {e}");
@@ -547,7 +592,7 @@ pub fn run() {
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
             delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings,
-            detect_language, forget_language, rename_speaker
+            detect_language, forget_language, rename_speaker, set_dock
         ])
         .build(tauri::generate_context!())
         .expect("could not start")
