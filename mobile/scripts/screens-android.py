@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Goes through the first run on an emulator and takes a picture of each screen: screens-android.py app.apk folder
+
+Uses adb alone. Test tools such as Maestro switch off accessibility services, and the voice button is one.
+"""
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+APP = "dev.zameel.speaknib"
+apk, out = sys.argv[1], pathlib.Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*args, check=True):
+    return subprocess.run(["adb", *args], check=check, capture_output=True, timeout=180).stdout
+
+
+def find(text, seconds=40):
+    """The middle of the first thing on screen whose text starts like this."""
+    end = time.time() + seconds
+    while time.time() < end:
+        adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
+        page = adb("shell", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
+        for node in re.findall(r"<node [^>]*>", page):
+            if re.search(rf'(?:text|content-desc|hint)="{text}', node):
+                x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+                return (x1 + x2) // 2, (y1 + y2) // 2
+        time.sleep(1)
+    shot("failed")
+    sys.exit(f"Not on screen: {text}")
+
+
+def tap(text, seconds=40):
+    adb("shell", "input", "tap", *map(str, find(text, seconds)))
+
+
+def shot(name, wait=3.0):
+    time.sleep(wait)
+    (out / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+adb("install", "-r", "-g", apk)
+service = f"{APP}/{APP}.voice.BubbleService"
+adb("shell", "settings", "put", "secure", "enabled_accessibility_services", service)
+adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
+adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
+for extra in (["enter"], ["clock", "-e", "hhmm", "0941"], ["battery", "-e", "level", "100", "-e", "plugged", "false"],
+              ["network", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true"], ["notifications", "-e", "visible", "false"]):
+    adb("shell", "am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", *extra)
+
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+find("Set it up", 90)
+shot("1-hello")
+tap("Set it up")
+find("What do you speak")
+shot("2-language")
+tap("(Download|Continue with) ")
+find("Say something")
+shot("3-microphone")
+tap("Continue")
+find("The voice button is on")
+shot("4-button", 4.5)
+tap("Continue")
+find("Tap the box", 240)
+tap("Tap here")
+shot("5-keyboard", 6)
+adb("shell", "input", "keyevent", "BACK")
+time.sleep(1)
+tap("Skip")
+find("Ready to listen")
+shot("6-home")
+print(*sorted(p.name for p in out.iterdir()))

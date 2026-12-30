@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
+import { IOS } from "./setup";
 import { AMBER, NIB, useStill } from "./ui";
 
 export type Scene = "hello" | "calm" | "voice" | "button" | "tick";
@@ -102,7 +103,7 @@ function along(corners: Point[], part: number): Point[] {
 
 const SAY = ["On", "my", "way,", "save", "me", "a", "seat"];
 
-/** The voice button at work, in a small copy of a chat: tap, talk, tap, typed. */
+/** Dictating in a small copy of a chat: tap, talk, tap, typed. The microphone floats on Android and is part of the keyboard on iPhone. */
 function Demo({ top }: { top: number }) {
   const still = useStill();
   const [tick, setTick] = useState(0);
@@ -115,20 +116,24 @@ function Demo({ top }: { top: number }) {
   const listening = at >= 4 && at < 14;
   const pressed = at === 3 || at === 13;
   const typed = at >= 15;
+  const button = (
+    <View style={[st.bubble, listening && st.open, IOS && st.strip, pressed && !IOS && st.pressed]}>
+      {listening && <Text style={[st.words, IOS && { color: NIB }]} numberOfLines={1} ellipsizeMode="head">{at < 6 ? "Listening…" : SAY.slice(0, at - 5).join(" ")}</Text>}
+      <View style={[st.dot, (listening || IOS) && { backgroundColor: AMBER }, pressed && IOS && st.pressed]}>
+        <Svg width={20} height={20} viewBox="0 0 24 24">
+          <Path d={listening ? "M5.5 12.5l4.3 4.3 8.7-9.3" : "M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3.1"} stroke={listening || IOS ? NIB : "#ffffff"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </View>
+    </View>
+  );
   return (
     <View style={[st.demo, { paddingTop: top + 14 }]}>
       <View style={st.box}>
         <Text style={[st.boxText, !typed && st.faint]} numberOfLines={1}>{typed ? SAY.join(" ") : "Message"}</Text>
       </View>
-      <View style={[st.bubble, listening && st.open, pressed && st.pressed]}>
-        {listening && <Text style={st.words} numberOfLines={1} ellipsizeMode="head">{at < 6 ? "Listening…" : SAY.slice(0, at - 5).join(" ")}</Text>}
-        <View style={[st.dot, listening && { backgroundColor: AMBER }]}>
-          <Svg width={20} height={20} viewBox="0 0 24 24">
-            <Path d={listening ? "M5.5 12.5l4.3 4.3 8.7-9.3" : "M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3.1"} stroke={listening ? NIB : "#ffffff"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </Svg>
-        </View>
-      </View>
+      {!IOS && button}
       <View style={st.keys}>
+        {IOS && button}
         {[10, 9, 7].map((n) => (
           <View key={n} style={st.keyRow}>{Array.from({ length: n }, (_, i) => <View key={i} style={st.key} />)}</View>
         ))}
@@ -145,6 +150,7 @@ const st = StyleSheet.create({
   faint: { color: "#767676" },
   bubble: { alignSelf: "flex-end", flexDirection: "row", alignItems: "center", backgroundColor: "#121212", borderRadius: 23, height: 46, minWidth: 46, justifyContent: "flex-end" },
   open: { width: 220 },
+  strip: { width: "100%", height: 40, backgroundColor: "transparent" },
   pressed: { transform: [{ scale: 0.88 }] },
   words: { flex: 1, color: "#ffffff", fontSize: 14, paddingLeft: 18 },
   dot: { width: 34, height: 34, margin: 6, borderRadius: 17, alignItems: "center", justifyContent: "center" },

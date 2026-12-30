@@ -30,17 +30,44 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - uses: swatinem/rust-cache@v2
         with: { workspaces: mobile/engine }
-      - run: rustup target add aarch64-linux-android
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
       - uses: taiki-e/install-action@v2
         with: { tool: cargo-ndk }
       - run: npm ci
       - run: ./scripts/engine.sh
+        env: { ABIS: arm64-v8a x86_64 }
       - run: npx tsc --noEmit
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
         working-directory: mobile/android
       - uses: actions/upload-artifact@v7
         with: { name: android-apk, path: mobile/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error }
+
+  # Opens the real app and takes the pictures that the store pages are made from.
+  android-screens:
+    needs: android
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: android-apk, path: mobile }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          working-directory: mobile
+          script: python3 scripts/screens-android.py app-release.apk screens
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android-screens, path: mobile/screens }
 
   ios:
     runs-on: macos-latest
@@ -59,9 +86,16 @@ jobs:
       - run: |
           set -o pipefail
           xcodebuild -workspace Speaknib.xcworkspace -scheme Speaknib -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- build \
             | tee ../xcodebuild.log | grep -E "error:|warning: .*speaknib|BUILD" || { tail -60 ../xcodebuild.log; exit 1; }
         working-directory: mobile/ios
       - run: ditto -c -k --keepParent ios/build/Build/Products/Release-iphonesimulator/Speaknib.app speaknib-simulator.zip
       - uses: actions/upload-artifact@v7
         with: { name: ios-simulator, path: mobile/speaknib-simulator.zip, if-no-files-found: error }
+      - run: curl -fsSL "https://get.maestro.mobile.dev" | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        if: github.event_name != 'pull_request'
+      - run: ./scripts/screens-ios.sh ios/build/Build/Products/Release-iphonesimulator/Speaknib.app screens
+        if: github.event_name != 'pull_request'
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event_name != 'pull_request'
+        with: { name: ios-screens, path: mobile/screens, if-no-files-found: warn }
