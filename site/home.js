@@ -141,7 +141,20 @@ key.addEventListener("keyup", stop);
 heardLine.textContent = SPOKEN.join(" ");
 new IntersectionObserver(([e]) => { if (!auto) return; if (e.isIntersecting) play(); else quiet(); }, { threshold: 0.4 }).observe($(".stage"));
 
-$$("[data-voice]").forEach((i) => i.addEventListener("input", () => $$(`[data-name="${i.dataset.voice}"]`).forEach((b) => (b.textContent = i.value.trim() || i.placeholder))));
+// The call knows the visitor's day and clock, which every page can read. A name is only what they type or pick; it never leaves the page.
+const voices = $$("[data-voice]"), nameOf = (n) => voices[n].value.trim();
+const soon = new Date(); soon.setDate(soon.getDate() + 2);
+$$("[data-day]").forEach((d) => (d.textContent = soon.toLocaleDateString("en", { weekday: "long" })));
+const wink = () => {
+  const now = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), name = nameOf(0);
+  $("#wink").textContent = `${name ? `Thanks, ${name}. ` : ""}It's ${now} here, so `;
+  $("#how").textContent = name ? `Hello, ${name}. Your name stays on this page.` : "Yes, that's your real time. Your browser tells every page. It keeps your name to itself, so that part is up to you.";
+};
+wink(); $("#how").hidden = false; setInterval(wink, 10000);
+voices.forEach((box, n) => box.addEventListener("input", () => {
+  $$(`[data-name="${n + 1}"]`).forEach((b) => (b.textContent = nameOf(n) || `Speaker ${n + 1}`));
+  if (n === 0) { wink(); NOTES[0] = nameOf(0) ? `Hey ${nameOf(0)}, are you free for lunch tomorrow?` : "Hey, are you free for lunch tomorrow?"; }
+}));
 const styles = $$("[data-style]");
 styles.forEach((b) => b.addEventListener("click", () => { press(styles, b); $("#styled").textContent = b.dataset.style; }));
 const tables = $$("[data-table]");
