@@ -237,3 +237,6 @@ The license: https://openfontlicense.org
 Telling speakers apart uses WeSpeaker's ResNet34-LM model, trained on VoxCeleb, downloaded on request and used unchanged:
 https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM
 License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+
+Language detection uses tinylid from tinyasr (Apache License 2.0, above), made from the encoder of OpenAI's Whisper tiny
+(https://github.com/openai/whisper), Copyright (c) 2022 OpenAI, MIT License, with the same terms as the MIT License above.

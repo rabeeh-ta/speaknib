@@ -150,6 +150,7 @@ fn choose(app: &AppHandle, state: &App, to: Option<Language>) -> Result<(), Stri
 }
 
 fn changed(app: &AppHandle) {
+    language_key(app);
     let _ = app.emit("settings", ());
     if let Err(e) = menu(app).and_then(|m| app.tray_by_id("tray").map_or(Ok(()), |t| t.set_menu(Some(m)))) {
         eprintln!("menu: {e}");
@@ -220,6 +221,21 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     menu.append(&MenuItem::with_id(app, "open", "Open Speaknib", true, None::<&str>)?)?;
     menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
     Ok(menu)
+}
+
+/// Takes the language shortcut from other apps only while there is something to switch between.
+fn language_key(app: &AppHandle) {
+    let state = app.state::<App>();
+    let keys = state.settings.lock().unwrap().language_shortcut.clone();
+    let (want, has) = (mine(&state).len() > 1, app.global_shortcut().is_registered(keys.as_str()));
+    let done = match (want, has) {
+        (true, false) => register(app, true, &keys),
+        (false, true) => app.global_shortcut().unregister(keys.as_str()).map_err(|e| e.to_string()),
+        _ => Ok(()),
+    };
+    if let Err(e) = done {
+        eprintln!("shortcut: {e}");
+    }
 }
 
 /// Each shortcut has its own handler: a common one would also get the Escape of a dictation.
@@ -478,10 +494,8 @@ pub fn run() {
                 settings.languages.push(Language { model: settings.model.clone(), lang: settings.lang.clone() });
             }
             // taken by another app: the window says so and offers to change it
-            for (language, keys) in [(false, &settings.shortcut), (true, &settings.language_shortcut)] {
-                if let Err(e) = register(app.handle(), language, keys) {
-                    eprintln!("shortcut: {e}");
-                }
+            if let Err(e) = register(app.handle(), false, &settings.shortcut) {
+                eprintln!("shortcut: {e}");
             }
             app.manage(App {
                 store: Store::new(dir.join("models")),
@@ -494,6 +508,7 @@ pub fn run() {
                 mic_check: Mutex::default(),
                 ids: AtomicU64::new(0),
             });
+            language_key(app.handle());
 
             if let Some(w) = app.get_webview_window("hud") {
                 // it only shows things: clicks go to the app behind it

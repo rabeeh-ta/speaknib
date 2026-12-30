@@ -111,10 +111,41 @@ fn tells_languages_and_speakers_apart() {
         }
         let name = f.file_stem().unwrap().to_str().unwrap().to_string();
         println!("{name}: {n} speakers, {lang}");
+
+        // the same while it is being recorded, as in a call: words come in small batches, by the live models
+        let raw = std::fs::read(&f).unwrap();
+        assert_eq!((raw[22], u32::from_le_bytes(raw[24..28].try_into().unwrap())), (1, 16_000), "mono, 16 kHz");
+        let at = raw.windows(4).position(|w| w == b"data").unwrap() + 8;
+        let (tx, rx) = channel();
+        for c in raw[at..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect::<Vec<_>>().chunks(512) {
+            tx.send(c.to_vec()).unwrap();
+        }
+        drop(tx);
+        let pick = |audio: &[f32], last: bool| {
+            let Some(i) = detect(audio, last, &among) else { return Ok(None) };
+            Ok(Some(Choice { models: store.live(&among[i].model)?, lang: among[i].lang.clone() }))
+        };
+        let (mut listener, mut words) = (Listener::new(voices.clone()), Vec::new());
+        live::feed(&rx, 16_000, pick, &AtomicBool::new(false), |u| match u {
+            live::Update::Heard(x) => listener.hear(x),
+            live::Update::Commit(w) => {
+                listener.said(&w);
+                words.extend(w);
+            }
+            _ => {}
+        })
+        .unwrap();
+        let live = listener.mark(&mut words);
+        for turn in words.chunk_by(|a, b| a.speaker == b.speaker) {
+            println!("  live {:.1} {:?} {}", turn[0].start, turn[0].speaker, live::text(turn));
+        }
+        println!("{name}: {live} speakers live");
         let mut parts = name.split('-');
         // two people must be told apart; in a larger group one may be missed
         let people: usize = parts.next().unwrap().parse().unwrap();
-        if n > people || n + (people > 2) as usize < people || !lang.starts_with(parts.next().unwrap()) {
+        let fits = |n: usize| n <= people && n + (people > 2) as usize >= people;
+        // the engine loses text of long live Mandarin: https://github.com/dkaraush/tinyasr/issues/96
+        if !fits(n) || (!lang.starts_with("zh") && !fits(live)) || !lang.starts_with(parts.next().unwrap()) {
             wrong.push(name);
         }
     }

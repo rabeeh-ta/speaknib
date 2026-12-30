@@ -70,6 +70,7 @@ More than 70, including English, Spanish, French, German, Portuguese, Russian, A
 - Computer sound needs macOS 14.6 or later. On Linux, the sound output's monitor must be available as an input.
 - On Wayland, global shortcuts and typing into other apps may not work. Use an X11 session.
 - Some formats, such as Opus voice notes, need [ffmpeg](https://ffmpeg.org) installed.
+- Long live recordings in Chinese can lose text ([engine bug](https://github.com/dkaraush/tinyasr/issues/96)). Short dictation and transcribing a file work.
 - On a call without headphones, your microphone picks up the others too.
 
 ## Build it
