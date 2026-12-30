@@ -1,0 +1,9 @@
+<resources>
+    <string name="bubble_summary">Talk, and your words are typed</string>
+    <string name="bubble_description">Shows a small bubble above the keyboard while you are in a text field. Tap it, talk, and Speaknib types what you said.\n\nIt uses this access to know when a text field and the keyboard are open, and to put your words there. It does not read your screen or your typing. Your voice is turned into text on this phone and is never sent anywhere.</string>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+    </style>
+    <color name="page">#FFFCF0</color>
+    <color name="icon">#D9D9F2</color>
+</resources>

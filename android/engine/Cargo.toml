@@ -1,0 +1,19 @@
+[package]
+name = "speaknib-engine"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "../../src-tauri/vendor/tinyasr" }
+jni = "0.22"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true
