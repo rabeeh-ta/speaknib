@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { display: flex; align-items: flex-end; justify-content: center; font: 14px/1.4 system-ui, sans-serif; cursor: default; user-select: none; }
+#pill { display: flex; align-items: center; gap: 12px; max-width: 420px; box-sizing: border-box; margin-bottom: 8px; padding: 10px 16px; border-radius: 22px; background: #1d2433; color: #ffffff; }
+#bars { display: flex; align-items: center; gap: 3px; height: 22px; flex: none; }
+#bars i { width: 3px; height: 4px; border-radius: 2px; background: #ffb627; transition: height 90ms linear; }
+#text { margin: 0; max-height: 2.8em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; overflow-wrap: anywhere; }
+.finishing #bars i { background: #8c94a5; }
+.note #bars { display: none; }

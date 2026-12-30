@@ -1,0 +1,106 @@
+<div align="center">
+  <img src="src/icon.svg" width="112" alt="" />
+  <h1>Talkpen</h1>
+  <p><b>Talk instead of typing, in any app. Your voice never leaves your computer.</b></p>
+  <p>
+    <a href="https://github.com/zameel7/talkpen/releases">Download</a> ·
+    <a href="#use-it">Use it</a> ·
+    <a href="#languages">Languages</a> ·
+    <a href="#build-it">Build it</a>
+  </p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/dictate-dark.png" />
+    <img src="docs/dictate-light.png" width="760" alt="Talkpen's Dictate page, showing the Control Shift Space shortcut" />
+  </picture>
+</div>
+
+Talkpen turns speech into text on your own machine: no account, no subscription, no cloud. Each speech model is a download of about 30 to 40 MB. After that it works offline.
+
+> **Early version.** Talkpen is new, and the Windows and Linux builds have had little testing. Please [report what breaks](https://github.com/zameel7/talkpen/issues).
+
+## Install
+
+**macOS** 14.6 or later, Apple silicon:
+
+```sh
+brew install --cask zameel7/tap/talkpen
+```
+
+Or take the `.dmg` from [Releases](https://github.com/zameel7/talkpen/releases). It is signed and notarized by Apple.
+
+**Windows:** run the `.exe` or `.msi` from [Releases](https://github.com/zameel7/talkpen/releases). It isn't signed yet, so SmartScreen will warn you: choose *More info*, then *Run anyway*.
+
+**Linux:** install the `.deb`, or make the `.AppImage` executable and run it. Both are on [Releases](https://github.com/zameel7/talkpen/releases).
+
+## Use it
+
+**Dictate.** Put the cursor where you want text.
+
+- **Hold** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>, talk, and let go.
+- **Tap** it to talk hands-free. Sentences are typed as you finish them. Tap again to stop.
+
+You can change the shortcut. macOS asks once for the microphone, and once for Accessibility, which is what lets Talkpen type into other apps.
+
+**Record.** Choose the microphone, the computer's sound, or a call. A call records both on separate tracks, so the transcript shows what you said and what the others said. It works with any calling app, because nothing joins the meeting. Tell people when you record them.
+
+**Transcribe a file.** Drop audio or video on the window.
+
+Copy any transcript, or save it as text, SRT or VTT subtitles.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/call-dark.png" />
+  <img src="docs/call-light.png" width="760" alt="A call transcript with lines marked You and Others" />
+</picture>
+
+## Privacy
+
+Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network request is the model download, from [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR).
+
+## Languages
+
+More than 70, including English, Spanish, French, German, Portuguese, Russian, Arabic, Hindi, Urdu, Bengali, Tamil, Telugu, Malayalam, Chinese, Japanese and Korean. You choose one at a time. Accuracy varies by language: see the [benchmark](https://dkaraush.github.io/tinyasr/benchmark.html).
+
+## Known limits
+
+- Computer sound needs macOS 14.6 or later. On Linux, the sound output's monitor must be available as an input.
+- On Wayland, global shortcuts and typing into other apps may not work. Use an X11 session.
+- Some formats, such as Opus voice notes, need [ffmpeg](https://ffmpeg.org) installed.
+- On a call without headphones, your microphone picks up the others too.
+
+## Build it
+
+You need [Rust](https://rustup.rs), Node 24 and [Tauri's prerequisites](https://tauri.app/start/prerequisites/).
+
+```sh
+npm install
+npx tauri build          # Windows, Linux
+npm run build:mac        # macOS: signed .app
+npm run release:mac      # macOS: signed and notarized .dmg
+```
+
+macOS ties the microphone and typing permissions to the app's signature, so test the signed app rather than `tauri dev`. The mac scripts use your "Developer ID Application" certificate; set `APPLE_SIGNING_IDENTITY` to use another.
+
+```sh
+cd src-tauri
+cargo test                  # needs `npm run build` first
+cargo test -- --ignored     # also downloads a model
+```
+
+`tests/speech.rs` explains how to test with real speech.
+
+| Path | What it does |
+|---|---|
+| `src-tauri/src/dictation.rs` | The shortcut, and typing what you say |
+| `src-tauri/src/record.rs` | Microphone and computer sound, side by side |
+| `src-tauri/src/live.rs`, `files.rs` | Recognizing live audio and files |
+| `src-tauri/src/audio.rs` | Capture and resampling |
+| `src-tauri/catalog.json` | The models, pinned to one revision with checksums |
+| `src/` | The interface, in React |
+
+## Credits
+
+Talkpen is built on [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, [Silero VAD](https://github.com/snakers4/silero-vad) and [Tauri](https://tauri.app).
+
+## License
+
+[Apache 2.0](LICENSE). Notices for bundled work are in [THIRD_PARTY.txt](src-tauri/resources/THIRD_PARTY.txt).

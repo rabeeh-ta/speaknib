@@ -1,0 +1,33 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Talkpen",
+  "version": "0.1.0",
+  "identifier": "dev.zameel.talkpen",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      { "label": "main", "title": "Talkpen", "width": 940, "height": 660, "minWidth": 720, "minHeight": 500 },
+      {
+        "label": "hud", "title": "Talkpen dictation", "url": "hud.html",
+        "width": 460, "height": 110, "visible": false, "focus": false, "focusable": false,
+        "decorations": false, "transparent": true, "shadow": false, "resizable": false,
+        "alwaysOnTop": true, "skipTaskbar": true, "visibleOnAllWorkspaces": true
+      }
+    ],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "resources": { "resources/THIRD_PARTY.txt": "THIRD_PARTY.txt" },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "14.6", "entitlements": "Entitlements.plist" }
+  }
+}
