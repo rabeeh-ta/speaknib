@@ -1,4 +1,4 @@
-appId: dev.zameel.speaknib
+appId: com.speaknib.www
 ---
 - launchApp:
     permissions: { microphone: allow }

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-APP = "dev.zameel.speaknib"
+APP = "com.speaknib.www"
 apk, out = sys.argv[1], pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -43,7 +43,7 @@ def shot(name, wait=3.0):
 
 
 adb("install", "-r", "-g", apk)
-service = f"{APP}/{APP}.voice.BubbleService"
+service = f"{APP}/dev.zameel.speaknib.voice.BubbleService"
 adb("shell", "settings", "put", "secure", "enabled_accessibility_services", service)
 adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")

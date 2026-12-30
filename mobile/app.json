@@ -11,7 +11,7 @@
       "android"
     ],
     "android": {
-      "package": "dev.zameel.speaknib",
+      "package": "com.speaknib.www",
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],
@@ -30,7 +30,7 @@
       "@bacons/apple-targets"
     ],
     "ios": {
-      "bundleIdentifier": "dev.zameel.speaknib",
+      "bundleIdentifier": "com.speaknib.www",
       "appleTeamId": "C7AJ3AD5MH",
       "supportsTablet": false,
       "infoPlist": {
@@ -42,7 +42,7 @@
       },
       "entitlements": {
         "com.apple.security.application-groups": [
-          "group.dev.zameel.speaknib"
+          "group.com.speaknib.www"
         ]
       }
     }

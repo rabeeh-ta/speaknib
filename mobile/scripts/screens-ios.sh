@@ -18,8 +18,8 @@ xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
 xcrun simctl install "$phone" "$app"
-xcrun simctl privacy "$phone" grant microphone dev.zameel.speaknib
-xcrun simctl spawn "$phone" defaults write -g AppleKeyboards -array dev.zameel.speaknib.keyboard "en_US@sw=QWERTY;hw=Automatic"
+xcrun simctl privacy "$phone" grant microphone com.speaknib.www
+xcrun simctl spawn "$phone" defaults write -g AppleKeyboards -array com.speaknib.www.keyboard "en_US@sw=QWERTY;hw=Automatic"
 cd "$out"
 maestro --device "$phone" test "$flow" || { xcrun simctl io "$phone" screenshot "$out/failed.png"; exit 1; }
 ls "$out"

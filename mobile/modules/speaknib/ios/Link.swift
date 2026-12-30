@@ -18,7 +18,7 @@ struct Shared: Codable {
   /// Why the last dictation gave nothing.
   var problem = ""
 
-  static let group = "group.dev.zameel.speaknib"
+  static let group = "group.com.speaknib.www"
   private static let file = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent("state.json")
 
   static func read() -> Shared {
@@ -40,7 +40,7 @@ enum Signal: String {
   /// From the keyboard.
   case toggle, cancel
 
-  private var name: String { "dev.zameel.speaknib.\(rawValue)" }
+  private var name: String { "com.speaknib.www.\(rawValue)" }
 
   func send() {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)

@@ -6,5 +6,5 @@ module.exports = {
   bundleIdentifier: ".keyboard",
   deploymentTarget: "16.4",
   frameworks: ["UIKit"],
-  entitlements: { "com.apple.security.application-groups": ["group.dev.zameel.speaknib"] },
+  entitlements: { "com.apple.security.application-groups": ["group.com.speaknib.www"] },
 };
