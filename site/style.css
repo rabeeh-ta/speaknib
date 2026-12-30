@@ -90,5 +90,6 @@ footer { background: var(--ink); color: var(--white); padding: 64px 0 48px; } fo
   .top nav:popover-open { position: absolute; inset: 66px 16px auto; display: block; padding: 8px 0; color: var(--ink); background: var(--white); border-radius: 16px; box-shadow: 0 10px 34px rgb(29 36 51 / 0.28); }
   .top nav a { display: block; padding: 12px 22px; font-size: 1.15rem; }
   .hero { padding-top: 28px; }
+  .versus th, .versus td { padding: 12px 8px; } .versus tbody th, .versus thead th:first-child { padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
