@@ -12,7 +12,7 @@ pub mod speakers;
 mod updates;
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -665,12 +665,33 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Version 0.1.0 had another identifier, and so another folder. Takes over what is not here yet.
+fn move_in(old: &Path, new: &Path) -> std::io::Result<()> {
+    if !old.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(new)?;
+    for f in std::fs::read_dir(old)? {
+        let f = f?;
+        let to = new.join(f.file_name());
+        if !to.exists() {
+            std::fs::rename(f.path(), to)?;
+        }
+    }
+    // only if nothing is left in it
+    let _ = std::fs::remove_dir(old);
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
+            if let Err(e) = move_in(&dir.with_file_name("dev.zameel.speaknib"), &dir) {
+                eprintln!("old data: {e}");
+            }
             let mut settings: Settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
             // from before there was a list
             if settings.languages.is_empty() && dir.join("models").join(&settings.model).is_file() {
@@ -733,4 +754,28 @@ pub fn run() {
                 show_main(_app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_over_the_old_folder_without_replacing_anything() {
+        let dir = std::env::temp_dir().join(format!("speaknib-test-{}", std::process::id()));
+        let (old, new) = (dir.join("old"), dir.join("new"));
+        std::fs::create_dir_all(old.join("models")).unwrap();
+        std::fs::write(old.join("models/a.tzf"), "model").unwrap();
+        std::fs::write(old.join("settings.json"), "old").unwrap();
+        move_in(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("models/a.tzf")).unwrap(), "model");
+        assert!(!old.exists());
+
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("settings.json"), "older").unwrap();
+        move_in(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("settings.json")).unwrap(), "old");
+        assert!(old.join("settings.json").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
