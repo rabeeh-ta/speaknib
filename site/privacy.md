@@ -12,7 +12,7 @@ On iPhone and iPad, a keyboard isn't allowed to use the microphone, so the Speak
 
 **On a computer,** the transcripts of recordings and files are saved on that computer until you delete them in the app. Text you dictate is typed where your cursor is and isn't added to those transcripts.
 
-**On a phone or tablet,** Speaknib keeps no history of what you dictate. On iPhone and iPad, the last dictation stays in a file on the device that only the app and its keyboard can read, until the next one replaces it.
+**On a phone or tablet,** Speaknib keeps no history of what you dictate. On iPhone and iPad, the app hands your words to its keyboard through a file on the device that only those two can read, and clears them from it about 20 seconds later. If the app is closed before that, they are cleared the next time it opens.
 
 When Speaknib can't type into an app, it puts your words on the clipboard so that you can paste them.
 
