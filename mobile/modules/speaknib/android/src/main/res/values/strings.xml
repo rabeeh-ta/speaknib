@@ -1,0 +1,14 @@
+<resources>
+  <string name="speaknib_bubble">Speaknib voice button</string>
+  <string name="speaknib_bubble_summary">Talk instead of typing, in any app</string>
+  <string name="speaknib_bubble_description">Shows a voice button above your keyboard. Tap it, talk, and tap again: Speaknib types what you said where your cursor is.\n\nIt looks at the text box you are in only to place your words, and never in password boxes. Your voice and your text stay on this phone.</string>
+  <string name="speaknib_start">Start dictating</string>
+  <string name="speaknib_stop">Finish and type</string>
+  <string name="speaknib_cancel">Cancel dictation</string>
+  <string name="speaknib_listening">Listening…</string>
+  <string name="speaknib_finishing">Finishing…</string>
+  <string name="speaknib_copied">No text box to type in. Your words are copied: paste them where you want.</string>
+  <string name="speaknib_nothing">No speech heard.</string>
+  <string name="speaknib_silent">The microphone gave only silence. Another app may be using it, or microphone access is off.</string>
+  <string name="speaknib_setup">Finish setting up Speaknib first.</string>
+</resources>

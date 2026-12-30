@@ -1,0 +1,67 @@
+name: mobile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, mobile]
+    paths: ["mobile/**", "src-tauri/vendor/tinyasr/**", "src-tauri/catalog.json", "src-tauri/names.json", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+# No signing here: an APK with the debug key, and an app for the iPhone simulator.
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: mobile/engine }
+      - run: rustup target add aarch64-linux-android
+      - uses: taiki-e/install-action@v2
+        with: { tool: cargo-ndk }
+      - run: npm ci
+      - run: ./scripts/engine.sh
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v7
+        with: { name: android-apk, path: mobile/android/app/build/outputs/apk/release/app-release.apk, if-no-files-found: error }
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: mobile/engine }
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: npm ci
+      - run: ./scripts/engine-ios.sh
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: mobile/ios
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace Speaknib.xcworkspace -scheme Speaknib -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            | tee ../xcodebuild.log | grep -E "error:|warning: .*speaknib|BUILD" || { tail -60 ../xcodebuild.log; exit 1; }
+        working-directory: mobile/ios
+      - run: ditto -c -k --keepParent ios/build/Build/Products/Release-iphonesimulator/Speaknib.app speaknib-simulator.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: ios-simulator, path: mobile/speaknib-simulator.zip, if-no-files-found: error }

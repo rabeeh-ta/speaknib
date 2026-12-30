@@ -1,0 +1,216 @@
+import AVFoundation
+import SpeaknibEngine
+
+/// Holds the microphone while a listening session is on, and turns speech into text when the keyboard asks.
+///
+/// iOS lets an app start the microphone only while it is open, so a session starts there and goes on in the
+/// background. Until a dictation begins, the sound is thrown away as it comes.
+final class Listener {
+  static let shared = Listener()
+
+  /// How long a session lasts without a dictation.
+  static let idle: TimeInterval = 10 * 60
+
+  var onChange: (() -> Void)?
+  var onLevel: ((Float) -> Void)?
+  private(set) var until: Date?
+
+  private let engine = AVAudioEngine()
+  /// Recognition, and everything below it, happens here.
+  private let work = DispatchQueue(label: "dictation", qos: .userInitiated)
+  private var model: UnsafeMutableRawPointer?
+  private var modelPath = ""
+  private var dictation: UnsafeMutableRawPointer?
+  private var waiting: [Float] = []
+
+  // on the main thread
+  private var state = Shared()
+  private var observers: [AnyObject] = []
+  private var end: Timer?
+
+  private init() {
+    state.number = Shared.read().number
+    observers = [Signal.toggle.observe { [weak self] in self?.toggle() }, Signal.cancel.observe { [weak self] in self?.cancel() }]
+    NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      // a phone call, for example: the microphone is gone, and only the person can start it again
+      if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue { self?.stop() }
+    }
+    NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+      // headphones came or went
+      guard let self, self.until != nil else { return }
+      do { try self.listen() } catch { self.stop() }
+    }
+    // what an earlier run of the app left behind is not true any more
+    state.write()
+  }
+
+  func start() throws {
+    guard AVAudioSession.sharedInstance().recordPermission == .granted else { throw Problem("Allow the microphone first.") }
+    try listen()
+    extend()
+    if state.phase == .off { update { $0.phase = .ready } }
+    // the first dictation should not wait for the model
+    if let (path, _) = chosen() { work.async { _ = self.load(path) } }
+  }
+
+  func stop() {
+    if state.phase == .listening { cancel() }
+    end?.invalidate()
+    until = nil
+    engine.inputNode.removeTap(onBus: 0)
+    engine.stop()
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    update { $0.phase = .off }
+    onChange?()
+  }
+
+  private func listen() throws {
+    let audio = AVAudioSession.sharedInstance()
+    try audio.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
+    try audio.setActive(true)
+    let input = engine.inputNode
+    input.removeTap(onBus: 0)
+    let from = input.outputFormat(forBus: 0)
+    guard from.sampleRate > 0, let to = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false), let converter = AVAudioConverter(from: from, to: to) else {
+      throw Problem("The microphone could not be opened.")
+    }
+    input.installTap(onBus: 0, bufferSize: 2048, format: from) { [weak self] buffer, _ in
+      guard let out = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / from.sampleRate) + 32) else { return }
+      var given = false
+      converter.convert(to: out, error: nil) { _, status in
+        status.pointee = given ? .noDataNow : .haveData
+        given = true
+        return buffer
+      }
+      guard let samples = out.floatChannelData?[0], out.frameLength > 0 else { return }
+      self?.hear(Array(UnsafeBufferPointer(start: samples, count: Int(out.frameLength))))
+    }
+    engine.prepare()
+    try engine.start()
+  }
+
+  private func hear(_ pcm: [Float]) {
+    let level = pcm.reduce(0) { max($0, abs($1)) }
+    DispatchQueue.main.async { self.onLevel?(level) }
+    work.async {
+      guard let dictation = self.dictation else { return }
+      self.waiting += pcm
+      // a tenth of a second at a time is often enough
+      guard self.waiting.count >= 1600 else { return }
+      let text = take(speaknib_push(dictation, self.waiting, self.waiting.count))
+      self.waiting = []
+      DispatchQueue.main.async { if self.state.phase == .listening, self.state.text != text { self.update { $0.text = text } } }
+    }
+  }
+
+  private func toggle() {
+    switch state.phase {
+    case .ready: begin()
+    case .listening: finish()
+    case .off, .finishing: state.write()
+    }
+  }
+
+  private func begin() {
+    guard let (path, lang) = chosen() else {
+      update { $0.problem = "Choose a language in Speaknib first." }
+      return
+    }
+    extend()
+    update {
+      $0.phase = .listening
+      $0.text = ""
+      $0.problem = ""
+      $0.lang = lang
+    }
+    work.async {
+      if let model = self.load(path) { self.dictation = speaknib_start(model, lang) }
+      if self.dictation == nil {
+        DispatchQueue.main.async {
+          self.update {
+            $0.phase = .ready
+            $0.problem = "This language could not be opened. Download it again in Speaknib."
+          }
+        }
+      }
+    }
+  }
+
+  private func finish() {
+    update { $0.phase = .finishing }
+    // people tap on their last syllable
+    work.asyncAfter(deadline: .now() + 0.25) {
+      guard let dictation = self.dictation else { return }
+      if !self.waiting.isEmpty { _ = take(speaknib_push(dictation, self.waiting, self.waiting.count)) }
+      let text = take(speaknib_finish(dictation)).trimmingCharacters(in: .whitespacesAndNewlines)
+      self.drop()
+      DispatchQueue.main.async {
+        guard self.state.phase == .finishing else { return }
+        self.extend()
+        self.update {
+          $0.phase = .ready
+          $0.text = ""
+          if text.isEmpty {
+            $0.problem = "No speech heard."
+          } else {
+            $0.number += 1
+            $0.result = text
+            $0.finished = Date()
+          }
+        }
+        // the words stay in the shared folder only as long as the keyboard needs to fetch them
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [number = self.state.number] in
+          if self.state.number == number, !self.state.result.isEmpty { self.update { $0.result = "" } }
+        }
+      }
+    }
+  }
+
+  private func cancel() {
+    work.async { self.drop() }
+    if state.phase == .listening || state.phase == .finishing {
+      update {
+        $0.phase = .ready
+        $0.text = ""
+      }
+    }
+  }
+
+  private func drop() {
+    if let dictation { speaknib_free(dictation) }
+    dictation = nil
+    waiting = []
+  }
+
+  private func load(_ path: String) -> UnsafeMutableRawPointer? {
+    if path != modelPath || model == nil {
+      if let model { speaknib_free_model(model) }
+      model = speaknib_load_model(path)
+      modelPath = path
+    }
+    return model
+  }
+
+  private func chosen() -> (String, String)? {
+    guard let name = Store.model, let lang = Store.lang, let path = try? Store.file(name).path, FileManager.default.fileExists(atPath: path) else { return nil }
+    return (path, lang)
+  }
+
+  private func extend() {
+    until = Date().addingTimeInterval(Listener.idle)
+    end?.invalidate()
+    end = Timer.scheduledTimer(withTimeInterval: Listener.idle, repeats: false) { [weak self] _ in self?.stop() }
+    onChange?()
+  }
+
+  private func update(_ change: (inout Shared) -> Void) {
+    change(&state)
+    state.write()
+  }
+}
+
+private func take(_ text: UnsafeMutablePointer<CChar>?) -> String {
+  guard let text else { return "" }
+  defer { speaknib_free_text(text) }
+  return String(cString: text)
+}
